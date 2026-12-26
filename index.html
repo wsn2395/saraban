@@ -123,7 +123,7 @@ function loginView(t,who){var b=S.boot||{loginNames:[],staffNames:[]},lb=b.label
   function av(n){var l=lb[n]||{},f=l.full||'',p=l.pos||'',g=/^(น\.ส\.|นางสาว|นาง)/.test(f)?'f':/^(นาย|ว่าที่)/.test(f)?'m':'';
     var e=/ผู้ดูแลระบบ/.test(n)?'⚙️':/วิศวกร|นายช่าง/.test(p)?(g==='f'?'👷‍♀️':'👷‍♂️'):/พนักงาน|ธุรการ/.test(p)?(g==='f'?'👩‍💼':g==='m'?'👨‍💼':'🧑‍💼'):'👤';
     return '<span class="av">'+e+'</span>'}
-  function ps(n){var l=lb[n]||{};return l.pos?'<div class="muted" style="font-size:13px">'+esc(l.pos)+'</div>':''}
+  function ps(n){var l=lb[n]||{};return (l.pos&&t==='staff')?'<div class="muted" style="font-size:13px">'+esc(l.pos)+'</div>':''}
   var body;
   if(!who){
     body='<p class="muted">เลือกชื่อของคุณ'+(t==='staff'?' (เปิดดูได้อย่างเดียว)':'')+'</p>'+
