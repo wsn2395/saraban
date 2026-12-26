@@ -28,6 +28,7 @@ nav span{display:block;font-size:20px}
 .stat b{display:block;font-size:28px;color:#0b4f8a}
 .stat.red b{color:#c62828}.stat.org b{color:#e67700}
 h3{margin:4px 0 8px;font-size:16px}
+.av{width:42px;height:42px;border-radius:21px;background:#e8eef5;display:inline-flex;align-items:center;justify-content:center;font-size:24px;flex:none}
 .item{padding:10px 0;border-top:1px solid #eef1f5;cursor:pointer}
 .item:first-child{border-top:0}
 .item .no{font-weight:700;color:#0b4f8a}
@@ -117,13 +118,16 @@ function loginView(t,who){var b=S.boot||{loginNames:[],staffNames:[]},lb=b.label
   var tabs='<div class="chips"><button class="'+(t==='clerk'?'on':'')+'" onclick="loginView(\'clerk\')">📋 ธุรการ</button>'+
     '<button class="'+(t==='staff'?'on':'')+'" onclick="loginView(\'staff\')">👥 ข้าราชการ</button></div>';
   function nm(n){var l=lb[n]||{};return esc(l.full||n)}
+  function av(n){var l=lb[n]||{},f=l.full||'',p=l.pos||'',g=/^(น\.ส\.|นางสาว|นาง)/.test(f)?'f':/^นาย/.test(f)?'m':'';
+    var e=/ผู้ดูแลระบบ/.test(n)?'⚙️':/วิศวกร/.test(p)?(g==='f'?'👷‍♀️':g==='m'?'👷‍♂️':'👷'):/นายช่าง/.test(p)?(g==='f'?'👩‍🔧':g==='m'?'👨‍🔧':'🧑‍🔧'):/พนักงาน|ธุรการ/.test(p)?(g==='f'?'👩‍💼':g==='m'?'👨‍💼':'🧑‍💼'):'👤';
+    return '<span class="av">'+e+'</span>'}
   function ps(n){var l=lb[n]||{};return l.pos?'<div class="muted" style="font-size:13px">'+esc(l.pos)+'</div>':''}
   var body;
   if(!who){
     body='<p class="muted">เลือกชื่อของคุณ'+(t==='staff'?' (เปิดดูได้อย่างเดียว)':'')+'</p>'+
-      (names.length?names.map(function(n){return'<div class="item" onclick="loginView(\''+t+'\',\''+esc(n)+'\')">👤 '+nm(n)+ps(n)+'</div>'}).join(''):'<p class="muted">ยังไม่มีรายชื่อที่ตั้งรหัสในแท็บ "รายชื่อ"</p>');
+      (names.length?names.map(function(n){return'<div class="item" onclick="loginView(\''+t+'\',\''+esc(n)+'\')" style="display:flex;align-items:center;gap:10px">'+av(n)+'<div>'+nm(n)+ps(n)+'</div></div>'}).join(''):'<p class="muted">ยังไม่มีรายชื่อที่ตั้งรหัสในแท็บ "รายชื่อ"</p>');
   }else{
-    body='<div class="item" onclick="loginView(\''+t+'\')">‹ กลับไปรายชื่อ</div><h3>👤 '+nm(who)+'</h3>'+ps(who)+
+    body='<div class="item" onclick="loginView(\''+t+'\')">‹ กลับไปรายชื่อ</div><h3 style="display:flex;align-items:center;gap:10px">'+av(who)+nm(who)+'</h3>'+ps(who)+
       '<input type="hidden" id="lgName" value="'+esc(who)+'">'+
       '<label>รหัส</label><input id="lgPin" type="password" inputmode="numeric" onkeydown="if(event.key===\'Enter\')doLogin()">'+
       '<button class="btn full" onclick="doLogin()">เข้าใช้</button>';
