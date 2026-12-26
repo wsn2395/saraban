@@ -92,6 +92,17 @@ var THM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.�
 
 // เปิดจาก GitHub Pages: เรียกหลังบ้านผ่านลิงก์ /exec | เปิดจาก Apps Script โดยตรง: ใช้ google.script.run
 var API='https://script.google.com/macros/s/AKfycbzAUkefoQtT8eduXIiFvbpYWXO9YpyE4pXtilw_ZFsJx4JTBsuP8YFIjRhTh0VRdftx8Q/exec';
+function fileGo(file,mode,btn){var name=file.name;
+  if(mode==='share'&&navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:name}).catch(function(e){if(e&&e.name==='NotAllowedError'&&btn){btn.textContent='📤 แตะอีกครั้งเพื่อส่งต่อ'}});return;}
+  if(mode==='share')toast('เครื่องนี้ส่งต่อตรงไม่ได้ จึงดาวน์โหลดให้แทน');
+  var a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000);}
+function fileAct(key,mode,btn){btn=btn||(window.event&&window.event.target);
+  if(S.fc&&S.fc.key===key)return fileGo(S.fc.file,mode,btn);
+  toast('กำลังเตรียมไฟล์…');run('fileData',S.token,key).then(function(f){
+  var bin=atob(f.b64),u8=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+  var file=new File([u8],f.name||'scan.pdf',{type:f.mime});S.fc={key:key,file:file};fileGo(file,mode,btn);
+  }).catch(function(e){var m=String(e&&e.message||e);toast(/ไม่รู้จักคำสั่ง/.test(m)?'ปุ่มนี้ยังใช้ไม่ได้ รอผู้ดูแลอัปเดตระบบ':m)})}
 function run(fn){var a=[].slice.call(arguments,1);
   function fail(m){if(/หมดเวลาเข้าใช้/.test(m)){logout();}return new Error(m);}
   if(window.google&&google.script&&google.script.run)return new Promise(function(ok,ng){
@@ -200,6 +211,7 @@ function openRec(key){load();run('getRecord',S.token,key).then(function(d){
   var h='<button class="btn gray" onclick="go(S.tab)">‹ กลับ</button><div class="cols" style="margin-top:10px"><div><div class="card"><div class="no" style="font-size:20px;font-weight:700;color:#c2386b">'+(inn?'📥 ':'📤 ')+esc(o._no)+'</div>'+
     '<div style="font-size:17px;margin:6px 0 10px">'+esc(o['เรื่อง'])+'</div><div class="kv">'+keys.map(function(k){return o[k]?'<div>'+k+'</div><div>'+esc(o[k])+'</div>':''}).join('')+'</div>'+
     (o._late?'<div style="margin-top:8px"><span class="tag late">เกินกำหนด</span></div>':'')+
+    (d.fileId?'<div class="row" style="margin-top:8px"><button class="btn" onclick="fileAct(\''+esc(o._key)+'\',\'dl\')">⬇️ ดาวน์โหลด PDF</button><button class="btn" onclick="fileAct(\''+esc(o._key)+'\',\'share\')">📤 ส่งต่อ</button></div>':'')+
     (d.fileUrl?'<a class="btn gray full" style="text-align:center;text-decoration:none" target="_blank" href="'+esc(d.fileUrl)+'">📄 เปิดไฟล์สแกน</a>':
       (d.fileId?'<button class="btn gray full" onclick="showPrev(\''+esc(d.fileId)+'\')">📄 ดูภาพหน้าแรก</button><div id="pv"></div>':''))+
     (d.canEdit?'<button class="btn gray full" onclick="editRec(\''+esc(o._key)+'\')">✏️ แก้ไขข้อมูล</button>':'')+'</div>';
