@@ -118,8 +118,8 @@ function loginView(t,who){var b=S.boot||{loginNames:[],staffNames:[]},lb=b.label
   var tabs='<div class="chips"><button class="'+(t==='clerk'?'on':'')+'" onclick="loginView(\'clerk\')">📋 ธุรการ</button>'+
     '<button class="'+(t==='staff'?'on':'')+'" onclick="loginView(\'staff\')">👥 ข้าราชการ</button></div>';
   function nm(n){var l=lb[n]||{};return esc(l.full||n)}
-  function av(n){var l=lb[n]||{},f=l.full||'',p=l.pos||'',g=/^(น\.ส\.|นางสาว|นาง)/.test(f)?'f':/^นาย/.test(f)?'m':'';
-    var e=/ผู้ดูแลระบบ/.test(n)?'⚙️':/วิศวกร/.test(p)?(g==='f'?'👷‍♀️':g==='m'?'👷‍♂️':'👷'):/นายช่าง/.test(p)?(g==='f'?'👩‍🔧':g==='m'?'👨‍🔧':'🧑‍🔧'):/พนักงาน|ธุรการ/.test(p)?(g==='f'?'👩‍💼':g==='m'?'👨‍💼':'🧑‍💼'):'👤';
+  function av(n){var l=lb[n]||{},f=l.full||'',p=l.pos||'',g=/^(น\.ส\.|นางสาว|นาง)/.test(f)?'f':/^(นาย|ว่าที่)/.test(f)?'m':'';
+    var e=/ผู้ดูแลระบบ/.test(n)?'⚙️':/วิศวกร|นายช่าง/.test(p)?(g==='f'?'👷‍♀️':'👷‍♂️'):/พนักงาน|ธุรการ/.test(p)?(g==='f'?'👩‍💼':g==='m'?'👨‍💼':'🧑‍💼'):'👤';
     return '<span class="av">'+e+'</span>'}
   function ps(n){var l=lb[n]||{};return l.pos?'<div class="muted" style="font-size:13px">'+esc(l.pos)+'</div>':''}
   var body;
