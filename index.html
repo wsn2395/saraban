@@ -258,18 +258,26 @@ function editRec(key){load();run('getRecord',S.token,key).then(function(d){var o
 function saveEdit(key,kind){run('updateRecord',S.token,key,collect(kind,true)).then(function(){toast('แก้ไขแล้ว');openRec(key)}).catch(err)}
 
 /* ---------- รอตรวจ (ไฟล์สแกน) ---------- */
-function showQueue(){load();run('queueList',S.token).then(function(q){S.queue=q;
+function guessKind(x){var t=String(x.text||'').replace(/[ \t]+/g,' '),hd=t.slice(0,600),tl=t.slice(-500);
+  if(/เลขรับ|รับที่|วท\.?\s*[0-9๐-๙]{1,4}(?![0-9๐-๙\/])/.test(hd))return'in';
+  if(/ส่วนราชการ[^\n]{0,40}วิศวกรรมท่อ/.test(hd))return'out';
+  if(/ส่วนราชการ/.test(hd))return'in';
+  if(/(^|\n)\s*\(?\s*(ผู้อำนวยการ|หัวหน้า)?\s*กลุ่มงานวิศวกรรมท่อระบายน้ำ/.test(tl)||/วิศวกรรมท่อระบายน้ำ/.test(x.from||''))return'out';
+  return x.kind}
+function showQueue(){load();run('queueList',S.token).then(function(q){q.forEach(function(x){var g=guessKind(x);x.auto=g!==x.kind;x.kind=g});S.queue=q;renderQ()}).catch(err)}
+function renderQ(){var q=S.queue;
   var h='<div class="card"><h3>📤 ส่งไฟล์สแกนจากเครื่องนี้</h3><div class="row"><select id="upKind"><option value="in">หนังสือรับ</option><option value="out">หนังสือส่ง</option></select></div>'+
     '<input id="upFile" type="file" accept="application/pdf,image/*" multiple style="margin-top:8px"><button class="btn full" onclick="doUpload()">ส่งไฟล์ + อ่านข้อมูล</button>'+
-    '<div class="muted" style="margin-top:6px">หรือวางไฟล์ในโฟลเดอร์ Drive "1 สแกนหนังสือรับ" / "2 สแกนหนังสือส่ง" ระบบจะอ่านให้ทุก 10 นาที</div></div>';
-  h+='<div class="card"><h3>รอตรวจ '+q.length+' ไฟล์</h3>'+(q.length?q.map(function(x,i){return'<div class="item"><div onclick="openQ('+i+')"><span class="tag">'+(x.kind==='in'?'รับ':'ส่ง')+'</span><b>'+esc(x.subject||'(อ่านเรื่องไม่ได้)')+'</b>'+
+    '<div class="muted" style="margin-top:6px">หรือวางไฟล์ในโฟลเดอร์ Drive "1 สแกนหนังสือรับ" / "2 สแกนหนังสือส่ง" ระบบจะอ่านให้ทุก 10 นาที<br>วางรวมโฟลเดอร์เดียวก็ได้ ระบบดูจากหัวหนังสือว่าเป็นรับหรือส่ง ถ้าเดาผิดกด ⇄ สลับได้</div></div>';
+  h+='<div class="card"><h3>รอตรวจ '+q.length+' ไฟล์</h3>'+(q.length?q.map(function(x,i){return'<div class="item"><div onclick="openQ('+i+')"><span class="tag" style="background:'+(x.kind==='in'?'#e3f0ff':'#fff1d6')+'">'+(x.kind==='in'?'📥 รับ':'📤 ส่ง')+'</span><b>'+esc(x.subject||'(อ่านเรื่องไม่ได้)')+'</b>'+
     '<div class="muted">'+esc(x.docNo||'-')+' · '+esc(x.docDate||'-')+' · '+esc(x.from||x.to||'-')+'</div><div class="muted">'+esc(x.name)+' · เข้า '+esc(x.time)+'</div></div>'+
-    '<div class="row" style="margin-top:6px"><button class="btn" onclick="openQ('+i+')">ตรวจ + ลงทะเบียน</button><button class="btn gray" onclick="discardQ('+i+')">ไม่ลงทะเบียน</button></div></div>'}).join(''):'<div class="muted">ไม่มีไฟล์รอตรวจ</div>')+'</div>';
-  $('main').innerHTML=h;}).catch(err)}
+    '<div class="row" style="margin-top:6px"><button class="btn" onclick="openQ('+i+')">ตรวจ + ลงทะเบียน</button><button class="btn gray" onclick="swapQ('+i+')">⇄ เป็น'+(x.kind==='in'?'ส่ง':'รับ')+'</button><button class="btn gray" onclick="discardQ('+i+')">ไม่ลงทะเบียน</button></div></div>'}).join(''):'<div class="muted">ไม่มีไฟล์รอตรวจ</div>')+'</div>';
+  $('main').innerHTML=h;}
 function openQ(i){var x=S.queue[i];
   S.pre=x.kind==='in'?{'เลขที่หนังสือ':x.docNo,'ลงวันที่':x.docDate,'จาก':x.from,'เรื่อง':x.subject,_text:x.text}:
     {'เลขที่หนังสือ':x.docNo,'ลงวันที่':x.docDate,'ถึง':x.to,'เรื่อง':x.subject,_text:x.text};
   showForm(x.kind,S.pre,x.fileId);}
+function swapQ(i){var x=S.queue[i];x.kind=x.kind==='in'?'out':'in';renderQ()}
 function discardQ(i){var x=S.queue[i];if(!confirm('ไม่ลงทะเบียนไฟล์นี้?'))return;
   run('queueDiscard',S.token,x.fileId).then(function(){toast('นำออกจากคิวแล้ว');showQueue()}).catch(err)}
 function doUpload(){var fs=$('upFile').files,kind=$('upKind').value;if(!fs.length)return toast('เลือกไฟล์ก่อน');
