@@ -21,6 +21,18 @@ body{margin:0;font-family:Sarabun,system-ui,sans-serif;background:#fdf5f8;color:
 header b,.btn,.chips button.on{text-shadow:0 1px 2px rgba(90,10,40,.25)}
 header{position:sticky;top:0;z-index:5;background:linear-gradient(120deg,#b02e60 0%,#d6457a 45%,#f08fb4 100%);box-shadow:0 2px 8px rgba(214,69,122,.18);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px}
 header b{flex:1;font-size:17px}
+body.lg header{display:none}
+.lgBn{position:relative;overflow:hidden;margin:-12px -12px 14px;padding:26px 18px 30px;background:linear-gradient(120deg,#b02e60 0%,#d6457a 45%,#f08fb4 100%);color:#fff;display:flex;align-items:center;gap:16px;border-radius:0 0 22px 22px}
+.lgBn:before,.lgBn:after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.12)}
+.lgBn:before{width:260px;height:260px;right:-80px;top:-70px}.lgBn:after{width:200px;height:200px;left:-70px;bottom:-110px}
+.lgDrop{width:78px;height:auto;flex:none;position:relative;filter:drop-shadow(0 8px 14px rgba(90,10,45,.3))}
+.lgBn .t{position:relative;flex:1;min-width:0}
+.lgBn b{display:block;font-family:Prompt,sans-serif;font-size:24px;line-height:1.2;text-shadow:0 1px 3px rgba(90,10,40,.3)}
+.lgBn .s1{display:block;font-size:15px;margin-top:2px}.lgBn .s2{display:block;font-size:12.5px;opacity:.88;margin-top:1px}
+.lgBn .tag{display:inline-block;margin-top:8px;background:rgba(255,255,255,.2);border-radius:20px;padding:3px 12px;font-size:13px}
+#btnInst2{position:relative;margin-top:8px;margin-left:6px;background:#fff;color:#c2386b;border:0;border-radius:20px;padding:4px 12px;font:inherit;font-size:13px;font-weight:600}
+@media(min-width:700px){.lgBn{margin:0 0 16px;border-radius:22px;padding:34px 32px 38px}.lgDrop{width:100px}.lgBn b{font-size:30px}.lgBn .s1{font-size:17px}.lgBn .s2{font-size:14px}}
+
 header button{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:8px;padding:6px 10px;font:inherit}
 main{padding:12px;max-width:760px;margin:0 auto 80px}
 nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #dde3ea;display:flex;z-index:5}
@@ -152,7 +164,9 @@ function loginView(t,who){var b=S.boot||{loginNames:[],staffNames:[]},lb=b.label
       '<label>รหัส</label><input id="lgPin" type="password" inputmode="numeric" onkeydown="if(event.key===\'Enter\')doLogin()">'+
       '<button class="btn full" onclick="doLogin()">เข้าใช้</button>';
   }
-  $('main').innerHTML='<div class="card"><h3>เข้าใช้งาน</h3>'+tabs+body+'</div>';
+  var ban='<div class="lgBn"><svg class="lgDrop" aria-hidden="true" viewBox="0 30 200 230"><defs><linearGradient id="dw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fd0ec"/><stop offset="1" stop-color="#2f86c4"/></linearGradient><linearGradient id="dd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#fdeef4"/></linearGradient><clipPath id="dc"><circle cx="100" cy="178" r="31"/></clipPath></defs><path d="M100 40 C84 66 22 118 22 178 A78 78 0 0 0 178 178 C178 118 116 66 100 40Z" fill="url(#dd)"/><path fill-rule="evenodd" fill="#9b2350" d="M85.67 131.14 L86.50 119.54 L113.50 119.54 L114.33 131.14 L123.00 134.74 L131.80 127.12 L150.88 146.20 L143.26 155.00 L146.86 163.67 L158.46 164.50 L158.46 191.50 L146.86 192.33 L143.26 201.00 L150.88 209.80 L131.80 228.88 L123.00 221.26 L114.33 224.86 L113.50 236.46 L86.50 236.46 L85.67 224.86 L77.00 221.26 L68.20 228.88 L49.12 209.80 L56.74 201.00 L53.14 192.33 L41.54 191.50 L41.54 164.50 L53.14 163.67 L56.74 155.00 L49.12 146.20 L68.20 127.12 L77.00 134.74Z M138 178 A38 38 0 1 0 62 178 A38 38 0 1 0 138 178Z"/><g clip-path="url(#dc)"><rect x="60" y="140" width="80" height="80" fill="#ffffff"/><path d="M60 180 Q72 170 84 178 T108 176 T132 178 T150 176 L150 220 L60 220Z" fill="url(#dw)"/><path d="M60 186 Q74 180 88 186 T116 185 T144 186" stroke="#bfe8f7" stroke-width="2.2" fill="none" opacity=".8"/></g></svg><div class="t"><b>ทะเบียนหนังสือ</b><span class="s1">กลุ่มงานวิศวกรรมท่อระบายน้ำ</span><span class="s2">กองระบบท่อระบายน้ำ สำนักการระบายน้ำ</span><span class="tag">รับ · ส่ง · ติดตามเรื่อง</span>'+'<button id="btnInst2" class="'+($('btnInst').classList.contains('hide')?'hide':'')+'" onclick="instGo()">📲 ติดตั้งแอป</button></div></div>';
+  document.body.classList.add('lg');
+  $('main').innerHTML=ban+'<div class="card"><h3>เข้าใช้งาน</h3>'+tabs+body+'</div>';
   if($('lgPin'))$('lgPin').focus();
 }
 function doLogin(){
@@ -162,6 +176,7 @@ function doLogin(){
 }
 function logout(){localStorage.removeItem('sb_sess');localStorage.removeItem('sb_c_home');S.token=null;S.user=null;$('nav').classList.add('hide');$('btnOut').classList.add('hide');start();}
 function afterLogin(){
+  document.body.classList.remove('lg');
   $('btnOut').classList.remove('hide');
   $('dlTargets').innerHTML=S.meta.targets.map(function(t){return'<option value="'+esc(t.name)+'">'}).join('');
   var tabs=[['home','🏠','หน้าแรก'],['search','🔍','ค้นหา']];
@@ -338,7 +353,7 @@ function instStandalone(){return (window.matchMedia&&matchMedia('(display-mode: 
 function instIOS(){return /iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
 function instInApp(){return /Line\/|FBAN|FBAV|Instagram|; wv\)/i.test(navigator.userAgent)}
 function instShow(){var b=document.getElementById('btnInst');if(!b)return;
-  var ok=!instStandalone()&&(INST.ev||instIOS()||instInApp()||/Android/i.test(navigator.userAgent));b.classList.toggle('hide',!ok)}
+  var ok=!instStandalone()&&(INST.ev||instIOS()||instInApp()||/Android/i.test(navigator.userAgent));b.classList.toggle('hide',!ok);var b2=document.getElementById('btnInst2');if(b2)b2.classList.toggle('hide',!ok)}
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();INST.ev=e;instShow()});
 window.addEventListener('appinstalled',function(){INST.ev=null;instShow();instClose();toast('ติดตั้งแล้ว ✅ เปิดจากไอคอน "หนังสือ วท." บนหน้าจอได้เลย')});
 function instClose(){document.getElementById('instBox').classList.add('hide')}
