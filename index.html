@@ -113,24 +113,23 @@ function start(){
   if(s){try{s=JSON.parse(s);S.token=s.token;S.user=s.user;S.meta=s.meta;afterLogin();return;}catch(e){}}
   run('bootstrap').then(function(b){S.boot=b;loginView('clerk');}).catch(err);
 }
-function loginView(t,who){var b=S.boot||{loginNames:[],staffNames:[]},st=b.staffNames||[];
-  var tabs='<div class="chips"><button class="'+(t==='clerk'?'on':'')+'" onclick="loginView(\'clerk\')">ธุรการ</button>'+
+function loginView(t,who){var b=S.boot||{loginNames:[],staffNames:[]},lb=b.labels||{},names=(t==='staff'?b.staffNames:b.loginNames)||[];
+  var tabs='<div class="chips"><button class="'+(t==='clerk'?'on':'')+'" onclick="loginView(\'clerk\')">📋 ธุรการ</button>'+
     '<button class="'+(t==='staff'?'on':'')+'" onclick="loginView(\'staff\')">👥 ข้าราชการ</button></div>';
-  var pin='<label>รหัส</label><input id="lgPin" type="password" inputmode="numeric" onkeydown="if(event.key===\'Enter\')doLogin()">'+
-    '<button class="btn full" onclick="doLogin()">เข้าใช้</button>';
+  function nm(n){var l=lb[n]||{};return esc(l.full||n)}
+  function ps(n){var l=lb[n]||{};return l.pos?'<div class="muted" style="font-size:13px">'+esc(l.pos)+'</div>':''}
   var body;
-  if(t==='clerk'){
-    body=(b.loginNames.length?'':'<p class="muted">ยังไม่มีธุรการที่ตั้งรหัสในแท็บ "รายชื่อ"</p>')+
-      '<label>ชื่อ</label><select id="lgName">'+opts(b.loginNames,'',true)+'</select>'+pin;
-  }else if(!who){
-    body='<p class="muted">เลือกชื่อของคุณ (เปิดดูได้อย่างเดียว)</p>'+
-      (st.length?st.map(function(n){return'<div class="item" onclick="loginView(\'staff\',\''+esc(n)+'\')">👤 '+esc(n)+'</div>'}).join(''):'<p class="muted">ยังไม่มีรายชื่อที่ตั้งรหัส</p>');
+  if(!who){
+    body='<p class="muted">เลือกชื่อของคุณ'+(t==='staff'?' (เปิดดูได้อย่างเดียว)':'')+'</p>'+
+      (names.length?names.map(function(n){return'<div class="item" onclick="loginView(\''+t+'\',\''+esc(n)+'\')">👤 '+nm(n)+ps(n)+'</div>'}).join(''):'<p class="muted">ยังไม่มีรายชื่อที่ตั้งรหัสในแท็บ "รายชื่อ"</p>');
   }else{
-    body='<div class="item" onclick="loginView(\'staff\')">‹ กลับไปรายชื่อ</div><h3>👤 '+esc(who)+'</h3>'+
-      '<input type="hidden" id="lgName" value="'+esc(who)+'">'+pin;
+    body='<div class="item" onclick="loginView(\''+t+'\')">‹ กลับไปรายชื่อ</div><h3>👤 '+nm(who)+'</h3>'+ps(who)+
+      '<input type="hidden" id="lgName" value="'+esc(who)+'">'+
+      '<label>รหัส</label><input id="lgPin" type="password" inputmode="numeric" onkeydown="if(event.key===\'Enter\')doLogin()">'+
+      '<button class="btn full" onclick="doLogin()">เข้าใช้</button>';
   }
   $('main').innerHTML='<div class="card"><h3>เข้าใช้งาน</h3>'+tabs+body+'</div>';
-  if($('lgPin')&&who)$('lgPin').focus();
+  if($('lgPin'))$('lgPin').focus();
 }
 function doLogin(){
   var n=$('lgName').value,p=$('lgPin').value; if(!n||!p)return toast('เลือกชื่อและใส่รหัส');
@@ -166,7 +165,7 @@ function renderHome(h){
     (isClerk()?'<div class="stat" onclick="go(\'queue\')"><b>'+h.queue+'</b>สแกนรอตรวจ</div>':'')+'</div>';
   var at='<div class="card"><h3>📍 เรื่องค้างอยู่ที่ใคร</h3>'+(h.byAt.length?h.byAt.map(function(x){return'<div class="item" onclick="quickAt(\''+esc(x.at)+'\')">'+esc(x.at)+' <b style="float:right">'+x.n+'</b></div>'}).join(''):'<div class="muted">ไม่มีเรื่องค้าง</div>')+'</div>';
   var vw=isClerk()?'':'<div class="grid"><div class="stat" onclick="quick(\'\',\'\')"><b>📂</b>ดูทั้งหมด</div><div class="stat" onclick="quick(\'\',\'\',1)"><b>👤</b>งานที่เกี่ยวกับฉัน</div></div>';
-  $('main').innerHTML='<div class="muted" style="margin-bottom:8px">สวัสดี '+esc(S.user.name)+' ('+esc(S.user.role)+')</div>'+vw+g+
+  $('main').innerHTML='<div class="muted" style="margin-bottom:8px">สวัสดี '+esc(S.user.full||S.user.name)+' ('+esc(S.user.role)+')</div>'+vw+g+
     '<div class="cols"><div><div class="card"><h3>📌 เรื่องที่อยู่กับฉัน</h3>'+list(h.mine,'ไม่มีเรื่องค้างที่คุณ')+'</div>'+
     (h.late?'<div class="card"><h3>⏰ เกินกำหนด</h3>'+list(h.lateList)+'</div>':'')+'</div><div>'+at+'</div></div>';
 }
