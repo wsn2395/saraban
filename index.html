@@ -164,11 +164,12 @@ function afterLogin(){
   $('dlTargets').innerHTML=S.meta.targets.map(function(t){return'<option value="'+esc(t.name)+'">'}).join('');
   var tabs=[['home','🏠','หน้าแรก'],['search','🔍','ค้นหา']];
   if(isClerk()){tabs.splice(1,0,['queue','📥','รอตรวจ'],['new','➕','ลงทะเบียน']);}
+  if(S.user.pipe)tabs.push(['pipe','🔧',S.user.pipe==='all'?'เชื่อมท่อ':'เชื่อมท่อของฉัน']);
   $('nav').innerHTML=tabs.map(function(t){return'<button id="nv_'+t[0]+'" onclick="go(\''+t[0]+'\')"><span>'+t[1]+'</span>'+t[2]+'</button>'}).join('');
   $('nav').classList.remove('hide'); go('home');
 }
 function go(tab){S.tab=tab;[].forEach.call(document.querySelectorAll('nav button'),function(b){b.classList.toggle('on',b.id==='nv_'+tab)});
-  window.scrollTo(0,0);({home:showHome,queue:showQueue,'new':function(){showForm('in')},search:showSearch})[tab]();}
+  window.scrollTo(0,0);({home:showHome,queue:showQueue,'new':function(){showForm('in')},search:showSearch,pipe:showPipe})[tab]();}
 
 /* ---------- หน้าแรก ---------- */
 function list(items,empty){if(!items.length)return'<div class="muted">'+(empty||'ไม่มี')+'</div>';
@@ -271,6 +272,30 @@ function editRec(key){load();run('getRecord',S.token,key).then(function(d){var o
   $('main').innerHTML='<button class="btn gray" onclick="openRec(\''+esc(key)+'\')">‹ กลับ</button><div class="card" style="margin-top:10px"><h3>✏️ แก้ไข '+esc(o._no)+'</h3>'+formHtml(o._kind,o,true)+
   '<button class="btn full" onclick="saveEdit(\''+esc(key)+'\',\''+o._kind+'\')">💾 บันทึกการแก้ไข</button></div>';}).catch(err)}
 function saveEdit(key,kind){run('updateRecord',S.token,key,collect(kind,true)).then(function(){toast('แก้ไขแล้ว');openRec(key)}).catch(err)}
+
+/* ---------- เชื่อมท่อ ---------- */
+function showPipe(){if(!S.pf)S.pf={q:'',st:'',sh:''};if(S.pipe)return renderPipe();load();
+  run('pipeList',S.token).then(function(d){S.pipe=d;renderPipe()}).catch(err)}
+function renderPipe(){var d=S.pipe,f=S.pf,sheets=[];d.recs.forEach(function(o){if(sheets.indexOf(o.sheet)<0)sheets.push(o.sheet)});
+  var h='<div class="card"><h3>🔧 '+(d.mode==='all'?'ทะเบียนเชื่อมท่อ':'เชื่อมท่อของฉัน')+'</h3><div class="muted">ข้อมูลจากไฟล์ เชื่อมท่อ.xlsx ของธุรการ · อัปเดต '+esc(d.updated||'-')+'</div>'+
+    '<input id="pq" style="margin-top:8px" placeholder="ค้นหา เลข ท / สบ / เขต / บริษัท / ชื่อผู้รับผิดชอบ" value="'+esc(f.q)+'" oninput="S.pf.q=this.value;pipeList_()">'+
+    '<div class="chips">'+[['','ทั้งหมด'],['open','ยังไม่ส่งเขต'],['done','ส่งเขตแล้ว']].map(function(c){return'<button class="'+(f.st===c[0]?'on':'')+'" onclick="S.pf.st=\''+c[0]+'\';renderPipe()">'+c[1]+'</button>'}).join('')+'</div>'+
+    (sheets.length>1?'<div class="chips">'+[''].concat(sheets).map(function(s){return'<button class="'+(f.sh===s?'on':'')+'" onclick="S.pf.sh=\''+esc(s)+'\';renderPipe()">'+(s?esc(s.replace('รับเชื่อมท่อ ','')):'ทุกปี')+'</button>'}).join('')+'</div>':'')+
+    (d.skipped&&d.skipped.length?'<div class="muted" style="margin-top:6px">แท็บที่ยังไม่ได้ดึง (รูปแบบไม่มีหัวตาราง): '+esc(d.skipped.join(', '))+'</div>':'')+
+    '<div class="row" style="margin-top:8px"><button class="btn gray" onclick="S.pipe=null;showPipe()">🔄 โหลดใหม่</button></div></div><div class="card" id="pl"></div>';
+  $('main').innerHTML=h;pipeList_();}
+function pipeList_(){var d=S.pipe,f=S.pf,q=f.q.trim().toLowerCase().split(/\s+/).filter(String);
+  var L=d.recs.map(function(o,i){o._i=i;return o}).filter(function(o){if(f.st==='open'&&o.done)return false;if(f.st==='done'&&!o.done)return false;if(f.sh&&o.sheet!==f.sh)return false;
+    var hay=[o.no,o.ref,o.date,o.from,o.subject,o.act,o.note,o.status].join(' ').toLowerCase(),h2=hay.replace(/\s/g,'');
+    for(var i=0;i<q.length;i++)if(hay.indexOf(q[i])<0&&h2.indexOf(q[i])<0)return false;return true}).reverse();
+  $('pl').innerHTML='<div class="muted">พบ '+L.length+' เรื่อง'+(L.length>200?' (แสดง 200 เรื่องล่าสุด)':'')+'</div>'+(L.length?L.slice(0,200).map(function(o){
+    return'<div class="item" onclick="pipeOpen('+o._i+')"><span class="no">'+esc(o.no)+'</span> <span class="muted">'+esc(o.ref)+' · '+esc(o.date)+'</span><div>'+esc(o.subject)+'</div>'+
+      '<div class="muted">'+esc(o.from)+' · '+esc(o.act)+'</div><span class="tag'+(o.done?' done':'')+'">'+esc(o.status)+'</span></div>'}).join(''):'<div class="muted">ไม่พบ</div>')}
+function pipeOpen(i){var o=S.pipe.recs[i];
+  var kv=[['เลขทะเบียนรับ',o.no],['ที่',o.ref],['ลงวันที่',o.date],['จาก',o.from],['เรื่อง',o.subject],['การปฏิบัติ',o.act],['หมายเหตุ',o.note],['แท็บ',o.sheet]];
+  $('main').innerHTML='<button class="btn gray" onclick="renderPipe()">‹ กลับ</button><div class="card" style="margin-top:10px"><div class="no" style="font-size:20px;font-weight:700;color:#c2386b">🔧 '+esc(o.no)+'</div>'+
+    '<div class="kv">'+kv.map(function(x){return x[1]?'<div>'+x[0]+'</div><div>'+esc(x[1])+'</div>':''}).join('')+'</div></div>'+
+    '<div class="card"><h3>🧭 ขั้นตอน</h3><div class="tl">'+o.steps.map(function(s){return'<div style="margin:6px 0">'+(s[1]?'✅ ':'⬜ ')+esc(s[0])+(s[1]?' <b>'+esc(s[1])+'</b>':'')+'</div>'}).join('')+'</div></div>';window.scrollTo(0,0)}
 
 /* ---------- รอตรวจ (ไฟล์สแกน) ---------- */
 function guessKind(x){var t=String(x.text||'').replace(/[ \t]+/g,' '),hd=t.slice(0,600),tl=t.slice(-500);
