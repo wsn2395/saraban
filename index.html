@@ -15,7 +15,7 @@
 *{box-sizing:border-box}
 @font-face{font-family:SaoChingcha;src:url(fonts/SaoChingcha-Regular.ttf);font-weight:400}@font-face{font-family:SaoChingcha;src:url(fonts/SaoChingcha-Bold.ttf);font-weight:700}
 body{margin:0;font-family:Anuphan,Sarabun,system-ui,sans-serif;background:#fdf5f8;color:#1d2733;font-size:16px}
-.hico{height:40px;width:32px;flex:none;filter:drop-shadow(0 2px 3px rgba(90,10,40,.35))}
+.hico{height:48px;width:38px;flex:none;filter:drop-shadow(0 2px 3px rgba(90,10,40,.35))}
 #title{font-family:Anuphan,sans-serif}
 header b,.btn,.chips button.on{text-shadow:0 1px 2px rgba(90,10,40,.25)}
 header{position:sticky;top:0;z-index:5;background:linear-gradient(120deg,#b02e60 0%,#d6457a 45%,#f08fb4 100%);box-shadow:0 2px 8px rgba(214,69,122,.18);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px}
@@ -77,7 +77,7 @@ nav span{display:inline;font-size:18px}
 </style>
 </head>
 <body>
-<header><svg class="hico" viewBox="150 80 240 300" aria-hidden="true"><defs><linearGradient id="hpp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fbe8ef"/></linearGradient></defs><path d="M190 96h104l58 58v170a20 20 0 0 1-20 20H190a20 20 0 0 1-20-20V116a20 20 0 0 1 20-20z" fill="url(#hpp)"/><path d="M294 96v38a20 20 0 0 0 20 20h38z" fill="#f4c7d7"/><rect x="198" y="160" width="74" height="13" rx="6.5" fill="#d6457a"/><rect x="198" y="190" width="118" height="11" rx="5.5" fill="#f0b5ca"/><rect x="198" y="215" width="118" height="11" rx="5.5" fill="#f0b5ca"/><rect x="198" y="240" width="86" height="11" rx="5.5" fill="#f0b5ca"/><circle cx="330" cy="300" r="50" fill="#fff"/><circle cx="330" cy="300" r="40" fill="none" stroke="#d6457a" stroke-width="14"/><path d="M310 301l14 14 28-30" fill="none" stroke="#d6457a" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg><b id="title" style="line-height:1.15">ทะเบียนหนังสือ<br><span style="font-weight:400;font-size:.85em">กลุ่มงานวิศวกรรมท่อระบายน้ำ</span></b><button id="btnOut" class="hide" onclick="logout()">ออก</button></header>
+<header><svg class="hico" viewBox="150 80 240 300" aria-hidden="true"><defs><linearGradient id="hpp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fbe8ef"/></linearGradient></defs><path d="M190 96h104l58 58v170a20 20 0 0 1-20 20H190a20 20 0 0 1-20-20V116a20 20 0 0 1 20-20z" fill="url(#hpp)"/><path d="M294 96v38a20 20 0 0 0 20 20h38z" fill="#f4c7d7"/><text x="194" y="222" font-family="SaoChingcha" font-weight="700" font-size="84" fill="#d6457a">วท.</text><rect x="198" y="244" width="84" height="11" rx="5.5" fill="#f0b5ca"/><rect x="198" y="268" width="62" height="11" rx="5.5" fill="#f0b5ca"/><circle cx="330" cy="300" r="50" fill="#fff"/><circle cx="330" cy="300" r="40" fill="none" stroke="#d6457a" stroke-width="14"/><path d="M310 301l14 14 28-30" fill="none" stroke="#d6457a" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg><b id="title" style="line-height:1.15">ทะเบียนหนังสือ<br><span style="font-weight:400;font-size:.85em">กลุ่มงานวิศวกรรมท่อระบายน้ำ</span></b><button id="btnOut" class="hide" onclick="logout()">ออก</button></header>
 <nav id="nav" class="hide"></nav>
 <main id="main"><div class="center muted">กำลังโหลด…</div></main>
 <div class="toast" id="toast"></div>
