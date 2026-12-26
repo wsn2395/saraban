@@ -1,6 +1,6 @@
 {
-  "name": "ทะเบียนหนังสือ วท.",
-  "short_name": "ทะเบียนหนังสือ วท.",
+  "name": "หนังสือ วท.",
+  "short_name": "หนังสือ วท.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
