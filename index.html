@@ -130,20 +130,21 @@ function start(){
   if(s){try{s=JSON.parse(s);S.token=s.token;S.user=s.user;S.meta=s.meta;afterLogin();return;}catch(e){}}
   run('bootstrap').then(function(b){S.boot=b;loginView('clerk');}).catch(err);
 }
-function loginView(t,who){var b=S.boot||{loginNames:[],staffNames:[]},lb=b.labels||{},names=(t==='staff'?b.staffNames:b.loginNames)||[];
+function loginView(t,who){var b=S.boot||{loginNames:[],staffNames:[]},lb=b.labels||{},isAd=function(n){return /ผู้ดูแลระบบ/.test(n)},all=(t==='staff'?b.staffNames:b.loginNames)||[],names=t==='staff'?all:all.filter(function(n){return t==='admin'?isAd(n):!isAd(n)});
   var tabs='<div class="chips"><button class="'+(t==='clerk'?'on':'')+'" onclick="loginView(\'clerk\')">📋 ธุรการ</button>'+
-    '<button class="'+(t==='staff'?'on':'')+'" onclick="loginView(\'staff\')">👥 ข้าราชการ</button></div>';
+    '<button class="'+(t==='staff'?'on':'')+'" onclick="loginView(\'staff\')">👥 ข้าราชการ</button>'+
+    '<button class="'+(t==='admin'?'on':'')+'" onclick="loginView(\'admin\')">⚙️ ผู้ดูแลระบบ</button></div>';
   function nm(n){var l=lb[n]||{};return esc(l.full||n)}
   function av(n){var l=lb[n]||{},f=l.full||'',p=l.pos||'',g=/^(น\.ส\.|นางสาว|นาง)/.test(f)?'f':/^(นาย|ว่าที่)/.test(f)?'m':'';
     var e=/ผู้ดูแลระบบ/.test(n)?'⚙️':/วิศวกร|นายช่าง/.test(p)?(g==='f'?'👷‍♀️':'👷‍♂️'):/พนักงาน|ธุรการ/.test(p)?(g==='f'?'👩‍💼':g==='m'?'👨‍💼':'🧑‍💼'):'👤';
     return '<span class="av">'+e+'</span>'}
   function ps(n){var l=lb[n]||{};return (l.pos&&t==='staff')?'<div class="muted" style="font-size:13px">'+esc(l.pos)+'</div>':''}
-  var body;
+  var body;if(t==='admin'&&!who&&names.length===1)who=names[0];
   if(!who){
     body='<p class="muted">เลือกชื่อของคุณ'+(t==='staff'?' (เปิดดูได้อย่างเดียว)':'')+'</p>'+
       (names.length?names.map(function(n){return'<div class="item" onclick="loginView(\''+t+'\',\''+esc(n)+'\')" style="display:flex;align-items:center;gap:10px">'+av(n)+'<div>'+nm(n)+ps(n)+'</div></div>'}).join(''):'<p class="muted">ยังไม่มีรายชื่อที่ตั้งรหัสในแท็บ "รายชื่อ"</p>');
   }else{
-    body='<div class="item" onclick="loginView(\''+t+'\')">‹ กลับไปรายชื่อ</div><h3 style="display:flex;align-items:center;gap:10px">'+av(who)+nm(who)+'</h3>'+ps(who)+
+    body=(t==='admin'?'':'<div class="item" onclick="loginView(\''+t+'\')">‹ กลับไปรายชื่อ</div>')+'<h3 style="display:flex;align-items:center;gap:10px">'+av(who)+nm(who)+'</h3>'+ps(who)+
       '<input type="hidden" id="lgName" value="'+esc(who)+'">'+
       '<label>รหัส</label><input id="lgPin" type="password" inputmode="numeric" onkeydown="if(event.key===\'Enter\')doLogin()">'+
       '<button class="btn full" onclick="doLogin()">เข้าใช้</button>';
