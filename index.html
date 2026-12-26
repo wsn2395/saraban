@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ทะเบียนหนังสือ">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png?v=2">
 <title>ทะเบียนหนังสือ กลุ่มงานวิศวะ</title>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -78,7 +78,7 @@ nav span{display:inline;font-size:18px}
 <datalist id="dlTargets"></datalist>
 
 <script>
-var S={token:null,user:null,meta:null,tab:'home',search:{q:'',kind:'',state:''}};
+var S={token:null,user:null,meta:null,tab:'home',search:{q:'',kind:'',state:'',mine:false}};
 var URG=['ปกติ','ด่วน','ด่วนมาก','ด่วนที่สุด'];
 var ST_IN=['รอดำเนินการ','กำลังดำเนินการ','เสร็จแล้ว','เวียนทราบ','ยกเลิก'];
 var ST_OUT=['รอลงนาม','ส่งแล้ว','ยกเลิก'];
@@ -101,7 +101,7 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){retur
 function toast(m){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none'},2800)}
 function err(e){toast('⚠️ '+(e.message||e))}
 function load(){$('main').innerHTML='<div class="center muted">กำลังโหลด…</div>'}
-function isClerk(){return S.user&&S.user.role==='ธุรการ'}
+function isClerk(){return S.user&&(S.user.role==='ธุรการ'||S.user.role==='ผู้ดูแลระบบ')}
 function todayIso(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
 function thToIso(s){var m=String(s||'').match(/(\d{1,2})\s*([ก-๙\.]+)\s*(\d{4})/);if(!m)return'';var i=THM.indexOf(m[2]);if(i<0)return'';
   return (Number(m[3])-543)+'-'+('0'+(i+1)).slice(-2)+'-'+('0'+m[1]).slice(-2)}
@@ -111,13 +111,26 @@ function opts(list,cur,blank){return (blank?'<option value=""></option>':'')+lis
 function start(){
   var s=localStorage.getItem('sb_sess');
   if(s){try{s=JSON.parse(s);S.token=s.token;S.user=s.user;S.meta=s.meta;afterLogin();return;}catch(e){}}
-  run('bootstrap').then(function(b){
-    $('main').innerHTML='<div class="card"><h3>เข้าใช้งาน</h3>'+
-      (b.loginNames.length?'':'<p class="muted">ยังไม่มีผู้ใช้ที่ตั้งบทบาทและรหัสในแท็บ "รายชื่อ"</p>')+
-      '<label>ชื่อ</label><select id="lgName">'+opts(b.loginNames,'',true)+'</select>'+
-      '<label>รหัส</label><input id="lgPin" type="password" inputmode="numeric" onkeydown="if(event.key===\'Enter\')doLogin()">'+
-      '<button class="btn full" onclick="doLogin()">เข้าใช้</button></div>';
-  }).catch(err);
+  run('bootstrap').then(function(b){S.boot=b;loginView('clerk');}).catch(err);
+}
+function loginView(t,who){var b=S.boot||{loginNames:[],staffNames:[]},st=b.staffNames||[];
+  var tabs='<div class="chips"><button class="'+(t==='clerk'?'on':'')+'" onclick="loginView(\'clerk\')">ธุรการ</button>'+
+    '<button class="'+(t==='staff'?'on':'')+'" onclick="loginView(\'staff\')">👥 ข้าราชการ</button></div>';
+  var pin='<label>รหัส</label><input id="lgPin" type="password" inputmode="numeric" onkeydown="if(event.key===\'Enter\')doLogin()">'+
+    '<button class="btn full" onclick="doLogin()">เข้าใช้</button>';
+  var body;
+  if(t==='clerk'){
+    body=(b.loginNames.length?'':'<p class="muted">ยังไม่มีธุรการที่ตั้งรหัสในแท็บ "รายชื่อ"</p>')+
+      '<label>ชื่อ</label><select id="lgName">'+opts(b.loginNames,'',true)+'</select>'+pin;
+  }else if(!who){
+    body='<p class="muted">เลือกชื่อของคุณ (เปิดดูได้อย่างเดียว)</p>'+
+      (st.length?st.map(function(n){return'<div class="item" onclick="loginView(\'staff\',\''+esc(n)+'\')">👤 '+esc(n)+'</div>'}).join(''):'<p class="muted">ยังไม่มีรายชื่อที่ตั้งรหัส</p>');
+  }else{
+    body='<div class="item" onclick="loginView(\'staff\')">‹ กลับไปรายชื่อ</div><h3>👤 '+esc(who)+'</h3>'+
+      '<input type="hidden" id="lgName" value="'+esc(who)+'">'+pin;
+  }
+  $('main').innerHTML='<div class="card"><h3>เข้าใช้งาน</h3>'+tabs+body+'</div>';
+  if($('lgPin')&&who)$('lgPin').focus();
 }
 function doLogin(){
   var n=$('lgName').value,p=$('lgPin').value; if(!n||!p)return toast('เลือกชื่อและใส่รหัส');
@@ -152,16 +165,18 @@ function renderHome(h){
     '<div class="stat red" onclick="quick(\'\',\'late\')"><b>'+h.late+'</b>เกินกำหนด</div>'+
     (isClerk()?'<div class="stat" onclick="go(\'queue\')"><b>'+h.queue+'</b>สแกนรอตรวจ</div>':'')+'</div>';
   var at='<div class="card"><h3>📍 เรื่องค้างอยู่ที่ใคร</h3>'+(h.byAt.length?h.byAt.map(function(x){return'<div class="item" onclick="quickAt(\''+esc(x.at)+'\')">'+esc(x.at)+' <b style="float:right">'+x.n+'</b></div>'}).join(''):'<div class="muted">ไม่มีเรื่องค้าง</div>')+'</div>';
-  $('main').innerHTML='<div class="muted" style="margin-bottom:8px">สวัสดี '+esc(S.user.name)+' ('+esc(S.user.role)+')</div>'+g+
+  var vw=isClerk()?'':'<div class="grid"><div class="stat" onclick="quick(\'\',\'\')"><b>📂</b>ดูทั้งหมด</div><div class="stat" onclick="quick(\'\',\'\',1)"><b>👤</b>งานที่เกี่ยวกับฉัน</div></div>';
+  $('main').innerHTML='<div class="muted" style="margin-bottom:8px">สวัสดี '+esc(S.user.name)+' ('+esc(S.user.role)+')</div>'+vw+g+
     '<div class="cols"><div><div class="card"><h3>📌 เรื่องที่อยู่กับฉัน</h3>'+list(h.mine,'ไม่มีเรื่องค้างที่คุณ')+'</div>'+
     (h.late?'<div class="card"><h3>⏰ เกินกำหนด</h3>'+list(h.lateList)+'</div>':'')+'</div><div>'+at+'</div></div>';
 }
-function quick(kind,state){S.search={q:'',kind:kind,state:state,at:''};go('search')}
-function quickAt(at){S.search={q:'',kind:'',state:'open',at:at};go('search')}
+function quick(kind,state,mine){S.search={q:'',kind:kind,state:state,at:'',mine:!!mine};go('search')}
+function quickAt(at){S.search={q:'',kind:'',state:'open',at:at,mine:false};go('search')}
 
 /* ---------- ค้นหา ---------- */
 function showSearch(){var f=S.search;
   $('main').innerHTML='<div class="card"><input id="sq" placeholder="พิมพ์ เลขรับ เลขหนังสือ เรื่อง หน่วยงาน ชื่อคน" value="'+esc(f.q)+'" onkeydown="if(event.key===\'Enter\')doSearch()">'+
+  '<div class="chips">'+[[0,'ทุกเรื่อง'],[1,'👤 เกี่ยวกับฉัน']].map(function(c){return'<button class="'+(!!f.mine===!!c[0]?'on':'')+'" onclick="S.search.mine='+(c[0]?'true':'false')+';showSearch()">'+c[1]+'</button>'}).join('')+'</div>'+
   '<div class="chips" id="ck">'+[['','ทั้งหมด'],['in','รับ'],['out','ส่ง']].map(function(c){return'<button class="'+(f.kind===c[0]?'on':'')+'" onclick="S.search.kind=\''+c[0]+'\';showSearch()">'+c[1]+'</button>'}).join('')+'</div>'+
   '<div class="chips">'+[['','ทุกสถานะ'],['open','ค้าง'],['late','เกินกำหนด'],['done','เสร็จแล้ว']].map(function(c){return'<button class="'+(f.state===c[0]?'on':'')+'" onclick="S.search.state=\''+c[0]+'\';showSearch()">'+c[1]+'</button>'}).join('')+'</div>'+
   (f.at?'<div class="chips"><button class="on" onclick="S.search.at=\'\';showSearch()">อยู่ที่ '+esc(f.at)+' ✕</button></div>':'')+
@@ -182,7 +197,7 @@ function openRec(key){load();run('getRecord',S.token,key).then(function(d){
     (d.canEdit?'<button class="btn gray full" onclick="editRec(\''+esc(o._key)+'\')">✏️ แก้ไขข้อมูล</button>':'')+'</div>';
   h+='</div><div>';
   if(d.old)h+='<div class="card muted">📚 ทะเบียนเดิม (ก่อนใช้แอป) ดูอย่างเดียว</div>';
-  else if(d.canEdit||d.mine||S.user.role==='ผู้บริหาร'){
+  else if(d.canEdit||S.user.role==='ผู้บริหาร'){
     h+='<div class="card"><h3>➡️ ส่งต่อ / อัปเดต</h3><label>ส่งต่อให้</label><input id="acTo" list="dlTargets" placeholder="เว้นว่าง = ไม่ส่งต่อ">'+
       '<label>สถานะ</label><select id="acSt">'+opts(inn?ST_IN:ST_OUT,'',true)+'</select>'+
       '<label>ความเห็น / การดำเนินการ</label><input id="acNote">'+
