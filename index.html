@@ -8,14 +8,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ทะเบียนหนังสือ">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png?v=3">
 <title>ทะเบียนหนังสือ กลุ่มงานวิศวะ</title>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
 @font-face{font-family:SaoChingcha;src:url(fonts/SaoChingcha-Regular.ttf);font-weight:400}@font-face{font-family:SaoChingcha;src:url(fonts/SaoChingcha-Bold.ttf);font-weight:700}
 body{margin:0;font-family:SaoChingcha,Sarabun,system-ui,sans-serif;background:#fdf5f8;color:#1d2733;font-size:16px}
-.hlogo{display:flex;align-items:center;gap:2px;flex:none}.hico{height:36px;width:29px;filter:drop-shadow(0 2px 3px rgba(90,10,40,.35))}.hlogo span{font-family:SaoChingcha;font-weight:700;font-size:22px;color:#fff;text-shadow:0 1px 2px rgba(90,10,40,.3);margin-right:4px}
 header b,.btn,.chips button.on{text-shadow:0 1px 2px rgba(90,10,40,.25)}
 header{position:sticky;top:0;z-index:5;background:linear-gradient(120deg,#b02e60 0%,#d6457a 45%,#f08fb4 100%);box-shadow:0 2px 8px rgba(214,69,122,.18);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px}
 header b{flex:1;font-size:17px}
@@ -76,7 +75,7 @@ nav span{display:inline;font-size:18px}
 </style>
 </head>
 <body>
-<header><span class="hlogo"><svg class="hico" viewBox="150 80 240 300" aria-hidden="true"><defs><linearGradient id="hpp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fbe8ef"/></linearGradient></defs><path d="M190 96h104l58 58v170a20 20 0 0 1-20 20H190a20 20 0 0 1-20-20V116a20 20 0 0 1 20-20z" fill="url(#hpp)"/><path d="M294 96v38a20 20 0 0 0 20 20h38z" fill="#f4c7d7"/><rect x="198" y="160" width="74" height="13" rx="6.5" fill="#d6457a"/><rect x="198" y="190" width="118" height="11" rx="5.5" fill="#f0b5ca"/><rect x="198" y="215" width="118" height="11" rx="5.5" fill="#f0b5ca"/><rect x="198" y="240" width="86" height="11" rx="5.5" fill="#f0b5ca"/><circle cx="330" cy="300" r="50" fill="#fff"/><circle cx="330" cy="300" r="40" fill="none" stroke="#d6457a" stroke-width="14"/><path d="M310 301l14 14 28-30" fill="none" stroke="#d6457a" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg><span>วท.</span></span><b id="title">ทะเบียนหนังสือ กลุ่มงานวิศวะ</b><button id="btnOut" class="hide" onclick="logout()">ออก</button></header>
+<header><img src="icon-192.png?v=3" alt="" style="width:32px;height:32px;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.2)"><b id="title">ทะเบียนหนังสือ กลุ่มงานวิศวะ</b><button id="btnOut" class="hide" onclick="logout()">ออก</button></header>
 <nav id="nav" class="hide"></nav>
 <main id="main"><div class="center muted">กำลังโหลด…</div></main>
 <div class="toast" id="toast"></div>
