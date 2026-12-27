@@ -258,15 +258,8 @@ function openRec(key){load();run('getRecord',S.token,key).then(function(d){
       '<label>สถานะ</label><select id="acSt">'+opts(inn?ST_IN:ST_OUT,'',true)+'</select>'+
       '<label>เพิ่มเลข (เลขกอง/สำนัก ถ้ามี)</label><input id="acOther" placeholder="เช่น กอง กท 1603/456">'+
       '<label>ความเห็น / การดำเนินการ</label><input id="acNote">'+
-      '<label>📎 แนบไฟล์/รูป (ฉบับลงนาม สำเนา หรือหน้าที่แทง)</label><input id="acFile" type="file" accept="application/pdf,image/*">'+
+      '<label>📎 แนบไฟล์/รูป (หน้าที่หัวหน้าแทงต่อ ฉบับลงนาม หรือสำเนา)</label><input id="acFile" type="file" accept="application/pdf,image/*">'+
       '<button class="btn full" onclick="doAct(\''+k+'\')">บันทึก</button></div>';}
-  else if(d.canFwd||d.canAccept){
-    h+='<div class="card"><h3>'+(d.canFwd?'➡️ ส่งต่อเรื่อง':'✋ รับเรื่อง')+'</h3>'+
-      (d.canFwd?'<label>ส่งต่อให้</label><input id="hoTo" list="dlTargets" placeholder="เลือกชื่อ">':'')+
-      '<label>📷 ถ่ายรูปหน้าที่เขียนสั่งงาน (ถ้ามี)</label><input id="hoFile" type="file" accept="image/*" capture="environment">'+
-      '<label>หมายเหตุ</label><input id="hoNote">'+
-      (d.canFwd?'<button class="btn full" onclick="doHand(\''+k+'\',0)">ส่งต่อ</button>':'')+
-      (d.canAccept?'<button class="btn full green" onclick="doHand(\''+k+'\',1)">✋ รับเรื่องแล้ว (เรื่องอยู่กับฉัน)</button>':'')+'</div>';}
   h+='<div class="card"><h3>🧭 เส้นทางเรื่อง</h3><div class="tl">'+(d.log.length?d.log.map(function(l){return'<div><b>'+esc(l.from)+' → '+esc(l.to)+'</b><br><span class="muted">'+esc(l.time)+' · '+esc(l.act)+' · โดย '+esc(l.by)+'</span></div>'}).join(''):'<div class="muted">ยังไม่มี</div>')+'</div></div>';
   h+='</div></div>';
   $('main').innerHTML=h;window.scrollTo(0,0);
