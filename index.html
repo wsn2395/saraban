@@ -21,6 +21,7 @@ body{margin:0;font-family:Sarabun,system-ui,sans-serif;background:#fdf5f8;color:
 header b,.btn,.chips button.on{text-shadow:0 1px 2px rgba(90,10,40,.25)}
 header{position:sticky;top:0;z-index:5;background:linear-gradient(120deg,#b02e60 0%,#d6457a 45%,#f08fb4 100%);box-shadow:0 2px 8px rgba(214,69,122,.18);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px}
 header b{flex:1;font-size:17px}
+.warnbox{border:2px solid #f3b6c9;background:#fff7fa}.warnline{background:#fff1d6;color:#8a5a00;border-radius:10px;padding:6px 10px;margin-bottom:6px;font-size:14px}
 .whobox{margin-top:10px;background:#fbe3ec;border-radius:12px;padding:10px 12px;line-height:1.7}
 .ccp{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border:1px solid #e6d3db;border-radius:10px;padding:6px 8px;background:#fff}
 .ccChip{background:#fbe3ec;color:#a02a58;border-radius:16px;padding:3px 10px;font-size:14px}.ccChip b{cursor:pointer;margin-left:4px}
@@ -106,7 +107,8 @@ nav span{display:inline;font-size:18px}
 var S={token:null,user:null,meta:null,tab:'home',search:{q:'',kind:'',state:'',mine:false}};
 var URG=['ปกติ','ด่วน','ด่วนมาก','ด่วนที่สุด'];
 var ST_IN=['รอดำเนินการ','กำลังดำเนินการ','เสร็จแล้ว','เวียนทราบ','ยกเลิก'];
-var ST_OUT=['รอลงนาม','ส่งแล้ว','ยกเลิก'];
+var ST_OUT=['รอลงนาม','ส่งแล้ว','รอกลับจากสำนัก','รอสำเนาฉบับลงนาม','ได้ฉบับลงนามแล้ว','ไม่มีฉบับลงนาม','ยกเลิก'];
+var DESTS=['สำนักลงนาม','กองอื่น/หน่วยงานภายนอก','กลับกลุ่มงาน'];
 var THM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 
 // เปิดจาก GitHub Pages: เรียกหลังบ้านผ่านลิงก์ /exec | เปิดจาก Apps Script โดยตรง: ใช้ google.script.run
@@ -116,11 +118,11 @@ function fileGo(file,mode,btn){var name=file.name;
   if(mode==='share')toast('เครื่องนี้ส่งต่อตรงไม่ได้ จึงดาวน์โหลดให้แทน');
   var a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();
   setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000);}
-function fileAct(key,mode,btn){btn=btn||(window.event&&window.event.target);
-  if(S.fc&&S.fc.key===key)return fileGo(S.fc.file,mode,btn);
-  toast('กำลังเตรียมไฟล์…');run('fileData',S.token,key).then(function(f){
+function fileAct(key,mode,btn,idx){btn=btn||(window.event&&window.event.target);idx=idx||0;var ck=key+'#'+idx;
+  if(S.fc&&S.fc.key===ck)return fileGo(S.fc.file,mode,btn);
+  toast('กำลังเตรียมไฟล์…');run('fileData',S.token,key,idx).then(function(f){
   var bin=atob(f.b64),u8=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
-  var file=new File([u8],f.name||'scan.pdf',{type:f.mime});S.fc={key:key,file:file};fileGo(file,mode,btn);
+  var file=new File([u8],f.name||'scan.pdf',{type:f.mime});S.fc={key:ck,file:file};fileGo(file,mode,btn);
   }).catch(function(e){var m=String(e&&e.message||e);toast(/ไม่รู้จักคำสั่ง/.test(m)?'ปุ่มนี้ยังใช้ไม่ได้ รอผู้ดูแลอัปเดตระบบ':m)})}
 function run(fn){var a=[].slice.call(arguments,1);
   function fail(m){if(/หมดเวลาเข้าใช้/.test(m)){logout();}return new Error(m);}
@@ -194,9 +196,9 @@ function go(tab){S.tab=tab;[].forEach.call(document.querySelectorAll('nav button
 
 /* ---------- หน้าแรก ---------- */
 function list(items,empty){if(!items.length)return'<div class="muted">'+(empty||'ไม่มี')+'</div>';
-  return items.map(function(o){return'<div class="item" onclick="openRec(\''+esc(o.key)+'\')"><span class="no">'+esc(o.no)+'</span> <span class="muted">'+esc(o.date)+'</span><div class="sub">'+esc(o.subject)+'</div>'+
+  return items.map(function(o){return'<div class="item" onclick="openRec(\''+esc(o.key)+'\')"><span class="no">'+esc(o.no)+'</span> <span class="muted">'+esc(o.date)+(o.other?' · '+esc(o.other):'')+'</span><div class="sub">'+esc(o.subject)+'</div>'+
     '<div class="muted">'+(o.kind==='in'?'จาก ':'ถึง ')+esc(o.kind==='in'?o.from:o.to)+' · 📌 '+esc(o.at||'-')+(o.cc?' · 📑 สำเนา '+esc(o.cc):'')+'</div>'+
-    '<div>'+(o.late?'<span class="tag late">เกินกำหนด '+esc(o.due)+'</span>':'')+(o.urgent&&o.urgent!=='ปกติ'?'<span class="tag urg">'+esc(o.urgent)+'</span>':'')+
+    '<div>'+(o.noScan?'<span class="tag late">📷 รอสแกน</span>':'')+(o.why?'<span class="tag late">⚠ '+esc(o.why)+(o.days?' · '+o.days+' วัน':'')+'</span>':'')+(o.late?'<span class="tag late">เกินกำหนด '+esc(o.due)+'</span>':'')+(o.urgent&&o.urgent!=='ปกติ'?'<span class="tag urg">'+esc(o.urgent)+'</span>':'')+
     '<span class="tag'+(/เสร็จ|ส่งแล้ว|เวียน/.test(o.status)?' done':'')+'">'+esc(o.status)+'</span></div></div>'}).join('')}
 function showHome(){var c=cget('home');if(c)renderHome(c);else load();
   run('home',S.token).then(function(h){cset('home',h);if(S.tab==='home')renderHome(h);}).catch(c?function(){}:err)}
@@ -206,10 +208,12 @@ function renderHome(h){
     '<div class="stat" onclick="quick(\'out\',\'\')"><b>'+h.outToday+'</b>ส่งวันนี้</div>'+
     '<div class="stat org" onclick="quick(\'\',\'open\')"><b>'+h.open+'</b>เรื่องค้าง</div>'+
     '<div class="stat red" onclick="quick(\'\',\'late\')"><b>'+h.late+'</b>เกินกำหนด</div>'+
-    (isClerk()?'<div class="stat" onclick="go(\'queue\')"><b>'+h.queue+'</b>สแกนรอตรวจ</div>':'')+'</div>';
+    (isClerk()?'<div class="stat" onclick="go(\'queue\')"><b>'+h.queue+'</b>สแกนรอตรวจ</div>':'')+
+    (isClerk()&&h.noScan!=null?'<div class="stat red" onclick="quick(\'\',\'noscan\')"><b>'+h.noScan+'</b>📷 รอสแกน</div><div class="stat org" onclick="quick(\'out\',\'waitback\')"><b>'+h.waitBack+'</b>รอกลับจากสำนัก</div><div class="stat org" onclick="quick(\'out\',\'waitcopy\')"><b>'+h.waitCopy+'</b>รอสำเนาฉบับลงนาม</div>':'')+'</div>';
+  var fw=(isClerk()&&h.follow&&h.follow.length)?'<div class="card warnbox"><h3>⚠ ต้องตามต่อ '+h.follow.length+' เรื่อง</h3><div class="muted" style="margin-bottom:6px">เรื่องที่ตกหล่นขั้นตอน กดเข้าไปทำขั้นที่ขาดได้เลย</div>'+list(h.follow.slice(0,15))+(h.follow.length>15?'<div class="muted center">และอีก '+(h.follow.length-15)+' เรื่อง</div>':'')+'</div>':'';
   var at='<div class="card"><h3>📍 เรื่องค้างอยู่ที่ใคร</h3>'+(h.byAt.length?h.byAt.map(function(x){return'<div class="item" onclick="quickAt(\''+esc(x.at)+'\')">'+esc(x.at)+' <b style="float:right">'+x.n+'</b></div>'}).join(''):'<div class="muted">ไม่มีเรื่องค้าง</div>')+'</div>';
   var vw='<div class="grid"><div class="stat" onclick="quick(\'\',\'\')"><b>📂</b>ดูทั้งหมด</div><div class="stat" onclick="quick(\'\',\'\',1)"><b>👤</b>งานที่เกี่ยวกับฉัน</div></div>';
-  $('main').innerHTML='<div class="muted" style="margin-bottom:8px">สวัสดี '+esc(S.user.full||S.user.name)+' ('+esc(S.user.role)+')</div>'+vw+g+
+  $('main').innerHTML='<div class="muted" style="margin-bottom:8px">สวัสดี '+esc(S.user.full||S.user.name)+' ('+esc(S.user.role)+')</div>'+vw+g+fw+
     '<div class="cols"><div><div class="card"><h3>📌 เรื่องที่อยู่กับฉัน</h3>'+list(h.mine,'ไม่มีเรื่องค้างที่คุณ')+'</div>'+
     (h.late?'<div class="card"><h3>⏰ เกินกำหนด</h3>'+list(h.lateList)+'</div>':'')+'</div><div>'+at+'<div class="card"><h3>📚 หนังสือล่าสุด</h3><div id="recent" class="muted">กำลังโหลด…</div></div></div></div>';
   run('search',S.token,{q:'',kind:'',state:'',mine:false}).then(function(r){var e=$('recent');if(e){e.className='';e.innerHTML=list(r.items.slice(0,10),'ยังไม่มี')+'<div class="item" onclick="quick(\'\',\'\')" style="text-align:center;color:#c2386b">ดูทั้งหมด '+r.total.toLocaleString()+' เรื่อง ›</div>'}}).catch(function(){});
@@ -222,7 +226,7 @@ function showSearch(){var f=S.search;
   $('main').innerHTML='<div class="card"><input id="sq" placeholder="พิมพ์ เลขรับ เลขหนังสือ เรื่อง หน่วยงาน ชื่อคน" value="'+esc(f.q)+'" onkeydown="if(event.key===\'Enter\')doSearch()">'+
   '<div class="chips">'+[[0,'ทุกเรื่อง'],[1,'👤 เกี่ยวกับฉัน']].map(function(c){return'<button class="'+(!!f.mine===!!c[0]?'on':'')+'" onclick="S.search.mine='+(c[0]?'true':'false')+';showSearch()">'+c[1]+'</button>'}).join('')+'</div>'+
   '<div class="chips" id="ck">'+[['','ทั้งหมด'],['in','รับ'],['out','ส่ง']].map(function(c){return'<button class="'+(f.kind===c[0]?'on':'')+'" onclick="S.search.kind=\''+c[0]+'\';showSearch()">'+c[1]+'</button>'}).join('')+'</div>'+
-  '<div class="chips">'+[['','ทุกสถานะ'],['open','ค้าง'],['late','เกินกำหนด'],['done','เสร็จแล้ว']].map(function(c){return'<button class="'+(f.state===c[0]?'on':'')+'" onclick="S.search.state=\''+c[0]+'\';showSearch()">'+c[1]+'</button>'}).join('')+'</div>'+
+  '<div class="chips">'+[['','ทุกสถานะ'],['open','ค้าง'],['late','เกินกำหนด'],['noscan','📷 รอสแกน'],['waitback','รอกลับจากสำนัก'],['waitcopy','รอสำเนา'],['done','เสร็จแล้ว']].map(function(c){return'<button class="'+(f.state===c[0]?'on':'')+'" onclick="S.search.state=\''+c[0]+'\';showSearch()">'+c[1]+'</button>'}).join('')+'</div>'+
   (f.at?'<div class="chips"><button class="on" onclick="S.search.at=\'\';showSearch()">อยู่ที่ '+esc(f.at)+' ✕</button></div>':'')+
   '<button class="btn full" onclick="doSearch()">ค้นหา</button></div><div id="sr"></div>';
   doSearch();}
@@ -231,34 +235,63 @@ function doSearch(){S.search.q=$('sq').value;$('sr').innerHTML='<div class="cent
 
 /* ---------- รายละเอียด ---------- */
 function openRec(key){load();run('getRecord',S.token,key).then(function(d){
-  var o=d.rec,inn=o._kind==='in',keys=inn?['วันที่รับ','เลขรับต้นทาง','เลขที่หนังสือ','ลงวันที่','จาก','ความเร่งด่วน','มอบให้','สถานะ','กำหนดเสร็จ','อ้างถึง','หมายเหตุ','ผู้บันทึก']:
-    ['วันที่ส่ง','เลขที่หนังสือ','ลงวันที่','เจ้าของเรื่อง','ถึง','ความเร่งด่วน','อ้างถึง','สถานะ','หมายเหตุ','ผู้บันทึก'];
+  var o=d.rec,inn=o._kind==='in',files=d.files||(d.fileId?[d.fileId]:[]),k=esc(o._key),keys=inn?['วันที่รับ','เลขรับต้นทาง','เลขที่หนังสือ','เลขอื่น','ลงวันที่','จาก','ความเร่งด่วน','มอบให้','สถานะ','กำหนดเสร็จ','อ้างถึง','หมายเหตุ','ผู้บันทึก']:
+    ['วันที่ส่ง','เลขที่หนังสือ','เลขอื่น','ลงวันที่','เจ้าของเรื่อง','ถึง','ปลายทาง','ความเร่งด่วน','อ้างถึง','สถานะ','หมายเหตุ','ผู้บันทึก'];
+  S.rec=d;
   var h='<button class="btn gray" onclick="go(S.tab)">‹ กลับ</button><div class="cols" style="margin-top:10px"><div><div class="card"><div class="no" style="font-size:20px;font-weight:700;color:#c2386b">'+(inn?'📥 ':'📤 ')+esc(o._no)+'</div>'+
-    '<div style="font-size:17px;margin:6px 0 10px">'+esc(o['เรื่อง'])+'</div><div class="kv">'+keys.map(function(k){return o[k]?'<div>'+lbl(k)+'</div><div>'+esc(o[k])+'</div>':''}).join('')+'</div>'+(!d.old&&o['อยู่ที่']?'<div class="whobox"><div>📌 <b>ตัวเรื่องจริงอยู่ที่</b> '+esc(o['อยู่ที่'])+'</div>'+(o['สำเนาถึง']?'<div>📑 <b>สำเนาให้</b> '+esc(o['สำเนาถึง'])+' <span class="muted">(รับทราบ/ร่วมดำเนินการ ไม่ใช่ตัวเรื่อง)</span></div>':'')+'</div>':'')+
+    '<div style="font-size:17px;margin:6px 0 10px">'+esc(o['เรื่อง'])+'</div><div class="kv">'+keys.map(function(k){return o[k]?'<div>'+lbl(k)+'</div><div>'+esc(o[k])+'</div>':''}).join('')+'</div>'+
+    (!d.old&&o['อยู่ที่']?'<div class="whobox"><div>📌 <b>ตัวเรื่องจริงอยู่ที่</b> '+esc(o['อยู่ที่'])+'</div>'+(o['สำเนาถึง']?'<div>📑 <b>สำเนาให้</b> '+esc(o['สำเนาถึง'])+' <span class="muted">(รับทราบ/ร่วมดำเนินการ ไม่ใช่ตัวเรื่อง)</span></div>':'')+'</div>':'')+
     (o._late?'<div style="margin-top:8px"><span class="tag late">เกินกำหนด</span></div>':'')+
-    (d.fileId?'<div class="row" style="margin-top:8px"><button class="btn" onclick="fileAct(\''+esc(o._key)+'\',\'dl\')">⬇️ ดาวน์โหลด PDF</button><button class="btn" onclick="fileAct(\''+esc(o._key)+'\',\'share\')">📤 ส่งต่อ</button></div>':'')+
-    (d.fileUrl?'<a class="btn gray full" style="text-align:center;text-decoration:none" target="_blank" href="'+esc(d.fileUrl)+'">📄 เปิดไฟล์สแกน</a>':
-      (d.fileId?'<button class="btn gray full" onclick="showPrev(\''+esc(d.fileId)+'\')">📄 ดูภาพหน้าแรก</button><div id="pv"></div>':''))+
-    (d.canEdit?'<button class="btn gray full" onclick="editRec(\''+esc(o._key)+'\')">✏️ แก้ไขข้อมูล</button>':'')+'</div>';
+    (o._noScan?'<div style="margin-top:8px"><span class="tag late">📷 ยังไม่มีสแกน</span></div>':'');
+  if(files.length){h+='<div style="margin-top:10px"><b>📎 ไฟล์ในเรื่องนี้ ('+files.length+')</b></div>'+files.map(function(id,i){return'<div class="row" style="margin-top:6px;align-items:center"><span style="min-width:64px">ไฟล์ที่ '+(i+1)+'</span><button class="btn" onclick="fileAct(\''+k+'\',\'dl\',this,'+i+')">⬇️ ดาวน์โหลด</button><button class="btn" onclick="fileAct(\''+k+'\',\'share\',this,'+i+')">📤 ส่งต่อ</button><button class="btn gray" onclick="showPrev(\''+esc(id)+'\','+i+')">👁</button></div><div id="pv'+i+'"></div>'}).join('');}
+  if(d.fileUrl)h+='<a class="btn gray full" style="text-align:center;text-decoration:none;margin-top:8px" target="_blank" href="'+esc(d.fileUrl)+'">📄 เปิดไฟล์สแกนหลัก</a>';
+  if(d.canEdit)h+='<button class="btn gray full" onclick="editRec(\''+k+'\')">✏️ แก้ไขข้อมูล</button>';
+  h+='</div>';
+  if(d.links&&d.links.length)h+='<div class="card"><h3>🔗 เรื่องที่เกี่ยวข้อง (เรื่องเดียวกันคนละรอบ)</h3>'+list(d.links)+'</div>';
   h+='</div><div>';
   if(d.old)h+='<div class="card muted">📚 ทะเบียนเดิม (ก่อนใช้แอป) ดูอย่างเดียว</div>';
-  else if(d.canEdit||S.user.role==='ผู้บริหาร'){
-    h+='<div class="card"><h3>➡️ ส่งต่อ / อัปเดต</h3><label>ส่งต่อให้</label><input id="acTo" list="dlTargets" placeholder="เว้นว่าง = ไม่ส่งต่อ">'+
-      '<label>สำเนาให้ (เพิ่มได้หลายคน)</label>'+ccPicker('acCc','')+'<label>สถานะ</label><select id="acSt">'+opts(inn?ST_IN:ST_OUT,'',true)+'</select>'+
+  else if(d.canEdit){
+    h+='<div class="card"><h3>➡️ ส่งต่อ / อัปเดต</h3>'+(!files.length?'<div class="warnline">⚠ เรื่องนี้ยังไม่มีสแกน ส่งต่อได้ แต่อย่าลืมสแกนเข้าเรื่อง</div>':'')+
+      '<label>ส่งต่อให้ (ตัวเรื่องไปอยู่กับ)</label><input id="acTo" list="dlTargets" placeholder="เว้นว่าง = ไม่ส่งต่อ">'+
+      '<label>สำเนาให้ (เพิ่มได้หลายคน)</label>'+ccPicker('acCc','')+
+      (!inn?'<label>ส่งไปที่ (ปลายทาง)</label><select id="acDest"><option value="">-</option>'+DESTS.map(function(x){return'<option>'+x+'</option>'}).join('')+'</select><div class="muted" style="font-size:13px">สำนักลงนาม → รอกลับจากสำนัก · กองอื่น/ภายนอก → รอสำเนาฉบับลงนาม</div>':'')+
+      '<label>สถานะ</label><select id="acSt">'+opts(inn?ST_IN:ST_OUT,'',true)+'</select>'+
+      '<label>เพิ่มเลข (เลขกอง/สำนัก ถ้ามี)</label><input id="acOther" placeholder="เช่น กอง กท 1603/456">'+
       '<label>ความเห็น / การดำเนินการ</label><input id="acNote">'+
-      '<button class="btn full" onclick="doAct(\''+esc(o._key)+'\')">บันทึก</button></div>';}
+      '<label>📎 แนบไฟล์/รูป (ฉบับลงนาม สำเนา หรือหน้าที่แทง)</label><input id="acFile" type="file" accept="application/pdf,image/*">'+
+      '<button class="btn full" onclick="doAct(\''+k+'\')">บันทึก</button></div>';}
+  else if(d.canFwd||d.canAccept){
+    h+='<div class="card"><h3>'+(d.canFwd?'➡️ ส่งต่อเรื่อง':'✋ รับเรื่อง')+'</h3>'+
+      (d.canFwd?'<label>ส่งต่อให้</label><input id="hoTo" list="dlTargets" placeholder="เลือกชื่อ">':'')+
+      '<label>📷 ถ่ายรูปหน้าที่เขียนสั่งงาน (ถ้ามี)</label><input id="hoFile" type="file" accept="image/*" capture="environment">'+
+      '<label>หมายเหตุ</label><input id="hoNote">'+
+      (d.canFwd?'<button class="btn full" onclick="doHand(\''+k+'\',0)">ส่งต่อ</button>':'')+
+      (d.canAccept?'<button class="btn full green" onclick="doHand(\''+k+'\',1)">✋ รับเรื่องแล้ว (เรื่องอยู่กับฉัน)</button>':'')+'</div>';}
   h+='<div class="card"><h3>🧭 เส้นทางเรื่อง</h3><div class="tl">'+(d.log.length?d.log.map(function(l){return'<div><b>'+esc(l.from)+' → '+esc(l.to)+'</b><br><span class="muted">'+esc(l.time)+' · '+esc(l.act)+' · โดย '+esc(l.by)+'</span></div>'}).join(''):'<div class="muted">ยังไม่มี</div>')+'</div></div>';
   h+='</div></div>';
   $('main').innerHTML=h;window.scrollTo(0,0);
 }).catch(err)}
-function showPrev(id){$('pv').innerHTML='<div class="muted center">กำลังโหลดภาพ…</div>';
-  run('preview',S.token,id).then(function(src){$('pv').innerHTML=src?'<img class="prev" src="'+src+'">':'<div class="muted">ยังแสดงภาพไม่ได้</div>'}).catch(err)}
-function doAct(key){var a={to:$('acTo').value,status:$('acSt').value,note:$('acNote').value,cc:$('acCc').value};
-  run('act',S.token,key,a).then(function(){toast('บันทึกแล้ว');openRec(key)}).catch(err)}
+// รูปจากกล้อง: ย่อเหลือด้านยาว 1800px JPEG เพื่อส่งเร็ว / PDF ส่งตามเดิม
+function readUp(inp){var f=inp&&inp.files&&inp.files[0];if(!f)return Promise.resolve(null);
+  return new Promise(function(ok,no){var r=new FileReader();r.onerror=no;
+    if(!/^image\//.test(f.type)||/gif/.test(f.type)){r.onload=function(){ok({name:f.name,mime:f.type||'application/pdf',b64:String(r.result).split(',')[1]})};r.readAsDataURL(f);return;}
+    r.onload=function(){var im=new Image();im.onload=function(){var m=1800,w=im.width,h=im.height,sc=Math.min(1,m/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*sc);c.height=Math.round(h*sc);
+      c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok({name:(f.name||'photo').replace(/\.\w+$/,'')+'.jpg',mime:'image/jpeg',b64:c.toDataURL('image/jpeg',0.82).split(',')[1]})};im.onerror=no;im.src=r.result};r.readAsDataURL(f);});}
+function doHand(key,accept){var a={to:accept?'':($('hoTo')?$('hoTo').value:''),accept:!!accept,note:$('hoNote').value};
+  if(!accept&&!a.to)return toast('เลือกชื่อคนที่จะส่งต่อก่อน');toast('กำลังบันทึก…');
+  readUp($('hoFile')).then(function(ph){return run('handoff',S.token,key,a,ph)}).then(function(){toast('บันทึกแล้ว');openRec(key)}).catch(err)}
+function showPrev(id,i){var el=$('pv'+(i||0))||$('pv');el.innerHTML='<div class="muted center">กำลังโหลดภาพ…</div>';
+  run('preview',S.token,id).then(function(src){el.innerHTML=src?'<img class="prev" src="'+src+'">':'<div class="muted">ยังแสดงภาพไม่ได้</div>'}).catch(err)}
+function doAct(key){var a={to:$('acTo').value,status:$('acSt').value,note:$('acNote').value,cc:$('acCc').value,other:$('acOther').value,dest:$('acDest')?$('acDest').value:''};
+  var hasFile=$('acFile')&&$('acFile').files.length;toast('กำลังบันทึก…');
+  var p=(a.to||a.status||a.note||a.cc||a.other||a.dest)?run('act',S.token,key,a):Promise.resolve();
+  p.then(function(){return hasFile?readUp($('acFile')).then(function(ph){return run('handoff',S.token,key,{},ph)}):null})
+   .then(function(){toast('บันทึกแล้ว');openRec(key)}).catch(err)}
 
 /* ---------- ฟอร์มลงทะเบียน / แก้ไข ---------- */
-var LBL={'มอบให้':'มอบให้ (ผู้รับผิดชอบหลัก)','อยู่ที่':'ตัวเรื่องอยู่ที่','สำเนาถึง':'สำเนาให้'};
+var LBL={'เลขอื่น':'เลขอื่น (กอง/สำนัก)','เรื่องเดิม':'ต่อจากเรื่องเดิม','มอบให้':'มอบให้ (ผู้รับผิดชอบหลัก)','อยู่ที่':'ตัวเรื่องอยู่ที่','สำเนาถึง':'สำเนาให้'};
 function lbl(k){return LBL[k]||k}
+function fmtKey(k){var m=String(k||'').match(/^(in|out)\|(\d+)\|(\d+)$/);return m?(m[1]==='in'?'วท ':'อวท ')+m[3]+'/'+m[2]:(k||'')}
 function ccPicker(id,val){var a=String(val||'').split(/[,\/]+/).map(function(x){return x.trim()}).filter(String);
   return'<div class="ccp" id="'+id+'_w"><input type="hidden" id="'+id+'" value="'+esc(a.join(', '))+'"><span class="ccChips">'+a.map(function(n){return ccChip(id,n)}).join('')+'</span>'+
   '<input class="ccIn" list="dlTargets" placeholder="+ พิมพ์/เลือกชื่อ" onchange="ccAdd(\''+id+'\',this)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();ccAdd(\''+id+'\',this)}"></div>'}
@@ -278,14 +311,14 @@ function formInner(kind,v,isEdit){v=v||{};
   if(kind==='in')return field('วันที่รับ','date',thToIso(v['วันที่รับ'])||todayIso())+field('เลขรับต้นทาง','text',v['เลขรับต้นทาง'],'เช่น สบ123 / จ45 / ท67')+
     field('เลขที่หนังสือ','text',v['เลขที่หนังสือ'],'เช่น กท 0903/1234')+field('ลงวันที่','text',v['ลงวันที่'],'เช่น 5 ม.ค. 2570')+field('จาก','text',v['จาก'])+
     field('เรื่อง','area',v['เรื่อง'])+field('ความเร่งด่วน','sel','',opts(URG,v['ความเร่งด่วน']||'ปกติ'))+field('มอบให้','list',v['มอบให้'])+field('สำเนาถึง','cc',v['สำเนาถึง'])+
-    field('กำหนดเสร็จ','date',thToIso(v['กำหนดเสร็จ']))+field('อ้างถึง','text',v['อ้างถึง'],'เช่น เลขส่งที่ตอบ')+field('หมายเหตุ','text',v['หมายเหตุ'])+
+    field('กำหนดเสร็จ','date',thToIso(v['กำหนดเสร็จ']))+field('อ้างถึง','text',v['อ้างถึง'],'เช่น เลขส่งที่ตอบ')+field('เลขอื่น','text',v['เลขอื่น'],'เลขกอง/สำนัก ถ้ามี')+field('เรื่องเดิม','text',fmtKey(v['เรื่องเดิม']),'ถ้าเป็นเรื่องที่กลับมา ใส่เลขเดิม เช่น อวท 012')+field('หมายเหตุ','text',v['หมายเหตุ'])+
     (isEdit?field('สถานะ','sel','',opts(ST_IN,v['สถานะ']))+field('อยู่ที่','list',v['อยู่ที่']):'');
   return field('วันที่ส่ง','date',thToIso(v['วันที่ส่ง'])||todayIso())+field('เลขที่หนังสือ','text',v['เลขที่หนังสือ'],'เช่น กท 1603/123')+field('ลงวันที่','text',v['ลงวันที่'],'เช่น 5 ม.ค. 2570')+
     field('เจ้าของเรื่อง','list',v['เจ้าของเรื่อง'])+field('สำเนาถึง','cc',v['สำเนาถึง'])+field('ถึง','text',v['ถึง'])+field('เรื่อง','area',v['เรื่อง'])+
-    field('ความเร่งด่วน','sel','',opts(URG,v['ความเร่งด่วน']||'ปกติ'))+field('อ้างถึง','text',v['อ้างถึง'],'เช่น เลขรับที่ตอบ')+field('หมายเหตุ','text',v['หมายเหตุ'])+
+    field('ความเร่งด่วน','sel','',opts(URG,v['ความเร่งด่วน']||'ปกติ'))+field('ปลายทาง','sel','','<option value="">-</option>'+opts(DESTS,v['ปลายทาง']))+field('อ้างถึง','text',v['อ้างถึง'],'เช่น เลขรับที่ตอบ')+field('เลขอื่น','text',v['เลขอื่น'],'เลขกอง/สำนัก ถ้ามี')+field('เรื่องเดิม','text',fmtKey(v['เรื่องเดิม']),'ถ้าต่อจากเรื่องเดิม ใส่เลข เช่น วท 012')+field('หมายเหตุ','text',v['หมายเหตุ'])+
     field('สถานะ','sel','',opts(ST_OUT,v['สถานะ']||'ส่งแล้ว'))+(isEdit?field('อยู่ที่','list',v['อยู่ที่']):'');}
-function collect(kind,isEdit){var ks=kind==='in'?['วันที่รับ','เลขรับต้นทาง','เลขที่หนังสือ','ลงวันที่','จาก','เรื่อง','ความเร่งด่วน','มอบให้','สำเนาถึง','กำหนดเสร็จ','อ้างถึง','หมายเหตุ']:
-  ['วันที่ส่ง','เลขที่หนังสือ','ลงวันที่','เจ้าของเรื่อง','สำเนาถึง','ถึง','เรื่อง','ความเร่งด่วน','อ้างถึง','หมายเหตุ','สถานะ'];
+function collect(kind,isEdit){var ks=kind==='in'?['วันที่รับ','เลขรับต้นทาง','เลขที่หนังสือ','ลงวันที่','จาก','เรื่อง','ความเร่งด่วน','มอบให้','สำเนาถึง','กำหนดเสร็จ','อ้างถึง','เลขอื่น','เรื่องเดิม','หมายเหตุ']:
+  ['วันที่ส่ง','เลขที่หนังสือ','ลงวันที่','เจ้าของเรื่อง','สำเนาถึง','ถึง','เรื่อง','ความเร่งด่วน','ปลายทาง','อ้างถึง','เลขอื่น','เรื่องเดิม','หมายเหตุ','สถานะ'];
   if(isEdit){ks.push('อยู่ที่');if(kind==='in')ks.push('สถานะ');}
   var d={kind:kind};ks.forEach(function(k){var e=$('f_'+k);if(e)d[k]=e.value});return d;}
 function showForm(kind,pre,fileId){
@@ -343,8 +376,15 @@ function renderQ(){var q=S.queue;
     '<div class="muted" style="margin-top:6px">หรือวางไฟล์ในโฟลเดอร์ Drive "1 สแกนหนังสือรับ" / "2 สแกนหนังสือส่ง" ระบบจะอ่านให้ทุก 10 นาที<br>วางรวมโฟลเดอร์เดียวก็ได้ ระบบดูจากหัวหนังสือว่าเป็นรับหรือส่ง ถ้าเดาผิดกด ⇄ สลับได้</div></div>';
   h+='<div class="card"><h3>รอตรวจ '+q.length+' ไฟล์</h3>'+(q.length?q.map(function(x,i){return'<div class="item"><div onclick="openQ('+i+')"><span class="tag" style="background:'+(x.kind==='in'?'#e3f0ff':'#fff1d6')+'">'+(x.kind==='in'?'📥 รับ':'📤 ส่ง')+'</span><b>'+esc(x.subject||'(อ่านเรื่องไม่ได้)')+'</b>'+
     '<div class="muted">'+esc(x.docNo||'-')+' · '+esc(x.docDate||'-')+' · '+esc(x.from||x.to||'-')+'</div><div class="muted">'+esc(x.name)+' · เข้า '+esc(x.time)+'</div></div>'+
-    '<div class="row" style="margin-top:6px"><button class="btn" onclick="openQ('+i+')">ตรวจ + ลงทะเบียน</button><button class="btn gray" onclick="swapQ('+i+')">⇄ เป็น'+(x.kind==='in'?'ส่ง':'รับ')+'</button><button class="btn gray" onclick="discardQ('+i+')">ไม่ลงทะเบียน</button></div></div>'}).join(''):'<div class="muted">ไม่มีไฟล์รอตรวจ</div>')+'</div>';
+    qMatch(x,i)+'<div class="row" style="margin-top:6px"><button class="btn" onclick="openQ('+i+')">ตรวจ + ลงทะเบียน</button><button class="btn gray" onclick="swapQ('+i+')">⇄ เป็น'+(x.kind==='in'?'ส่ง':'รับ')+'</button><button class="btn gray" onclick="discardQ('+i+')">ไม่ลงทะเบียน</button></div></div>'}).join(''):'<div class="muted">ไม่มีไฟล์รอตรวจ</div>')+'</div>';
   $('main').innerHTML=h;}
+function qMatch(x,i){var m=x.match||{};
+  if(m.key)return'<div class="whobox" style="margin-top:6px">🔗 <b>ตรงกับเรื่อง '+esc(m.no)+'</b> '+esc(m.subject||'')+'<div class="muted">ตัวเรื่องอยู่ที่ '+esc(m.at||'-')+(m.hasScan?' · มีสแกนแล้ว (จะเก็บเป็นไฟล์เพิ่ม)':' · ยังไม่มีสแกน')+'</div>'+
+    '<label>ส่งต่อให้'+(m.name?' <span class="muted">(ระบบเดาจากที่แทง: '+esc(m.name)+' ตรวจก่อนกด)</span>':'')+'</label><input id="qTo'+i+'" list="dlTargets" value="'+esc(m.name||'')+'" placeholder="เว้นว่าง = ไม่ส่งต่อ">'+
+    '<button class="btn full green" onclick="attachQ('+i+',\''+esc(m.key)+'\')">📎 แนบเข้า '+esc(m.no)+(m.name?' + ส่งต่อ':'')+'</button></div>';
+  return'<div class="row" style="margin-top:6px"><input id="qNo'+i+'" placeholder="แนบเข้าเรื่องเดิม: ใส่เลข เช่น วท 012'+(m.no?' (อ่านได้ '+esc(m.no)+')':'')+'" value="'+esc(m.no||'')+'"><button class="btn gray" onclick="attachQ('+i+',$(\'qNo'+i+'\').value)">📎 แนบ</button></div>'}
+function attachQ(i,target){var x=S.queue[i];if(!target)return toast('ใส่เลขเรื่องก่อน');var to=$('qTo'+i)?$('qTo'+i).value:'';toast('กำลังแนบ…');
+  run('attachScan',S.token,x.fileId,target,{to:to}).then(function(r){toast('แนบเข้า '+r.no+' แล้ว');showQueue()}).catch(err)}
 function openQ(i){var x=S.queue[i];
   S.pre=x.kind==='in'?{'เลขที่หนังสือ':x.docNo,'ลงวันที่':x.docDate,'จาก':x.from,'เรื่อง':x.subject,_text:x.text}:
     {'เลขที่หนังสือ':x.docNo,'ลงวันที่':x.docDate,'ถึง':x.to,'เรื่อง':x.subject,_text:x.text};
