@@ -294,7 +294,7 @@ function saveEdit(key,kind){run('updateRecord',S.token,key,collect(kind,true)).t
 function showPipe(){if(!S.pf)S.pf={q:'',st:'',sh:''};if(S.pipe)return renderPipe();load();
   run('pipeList',S.token).then(function(d){S.pipe=d;renderPipe()}).catch(err)}
 function renderPipe(){var d=S.pipe,f=S.pf,sheets=[];d.recs.forEach(function(o){if(sheets.indexOf(o.sheet)<0)sheets.push(o.sheet)});
-  var h='<div class="card"><h3>🔧 '+(d.mode==='all'?'ทะเบียนเชื่อมท่อ':'เชื่อมท่อของฉัน')+'</h3><div class="muted">ข้อมูลจากไฟล์ เชื่อมท่อ.xlsx ของธุรการ · อัปเดต '+esc(d.updated||'-')+'</div>'+
+  var h='<div class="card"><h3>🔧 '+(d.mode==='all'?'ทะเบียนเชื่อมท่อ':'เชื่อมท่อของฉัน')+'</h3><div class="muted">ข้อมูลจากไฟล์ เชื่อมท่อ.xlsx ของธุรการ · อัปเดต '+esc(d.updated||'-')+'</div>'+(d.zones&&d.zones.length?'<div class="muted" style="margin-top:4px">📍 เขตที่ดูแล: '+esc(d.zones.join(' · '))+'</div>':'')+
     '<input id="pq" style="margin-top:8px" placeholder="ค้นหา เลข ท / สบ / เขต / บริษัท / ชื่อผู้รับผิดชอบ" value="'+esc(f.q)+'" oninput="S.pf.q=this.value;pipeList_()">'+
     '<div class="chips">'+[['','ทั้งหมด'],['open','ยังไม่ส่งเขต'],['done','ส่งเขตแล้ว']].map(function(c){return'<button class="'+(f.st===c[0]?'on':'')+'" onclick="S.pf.st=\''+c[0]+'\';renderPipe()">'+c[1]+'</button>'}).join('')+'</div>'+
     (sheets.length>1?'<div class="chips">'+[''].concat(sheets).map(function(s){return'<button class="'+(f.sh===s?'on':'')+'" onclick="S.pf.sh=\''+esc(s)+'\';renderPipe()">'+(s?esc(s.replace('รับเชื่อมท่อ ','')):'ทุกปี')+'</button>'}).join('')+'</div>':'')+
