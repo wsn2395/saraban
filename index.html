@@ -107,8 +107,8 @@ nav span{display:inline;font-size:18px}
 var S={token:null,user:null,meta:null,tab:'home',search:{q:'',kind:'',state:'',mine:false}};
 var URG=['ปกติ','ด่วน','ด่วนมาก','ด่วนที่สุด'];
 var ST_IN=['รอดำเนินการ','กำลังดำเนินการ','เสร็จแล้ว','เวียนทราบ','ยกเลิก'];
-var ST_OUT=['รอลงนาม','ส่งแล้ว','รอกลับจากสำนัก','รอสำเนาฉบับลงนาม','ได้ฉบับลงนามแล้ว','ไม่มีฉบับลงนาม','ยกเลิก'];
-var DESTS=['สำนักลงนาม','กองอื่น/หน่วยงานภายนอก','กลับกลุ่มงาน'];
+var ST_OUT=['รอลงนาม','ส่งแล้ว','รอเรื่องกลับ','รอสำเนาฉบับลงนาม','ได้ฉบับลงนามแล้ว','ไม่มีฉบับลงนาม','เรื่องกลับมาแล้ว','ยกเลิก'];
+var DESTS=['สำนักลงนาม','กองอื่น/หน่วยงานภายนอก','ไปเลย ไม่กลับ','กลับกลุ่มงาน'];
 var THM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 
 // เปิดจาก GitHub Pages: เรียกหลังบ้านผ่านลิงก์ /exec | เปิดจาก Apps Script โดยตรง: ใช้ google.script.run
@@ -209,7 +209,7 @@ function renderHome(h){
     '<div class="stat org" onclick="quick(\'\',\'open\')"><b>'+h.open+'</b>เรื่องค้าง</div>'+
     '<div class="stat red" onclick="quick(\'\',\'late\')"><b>'+h.late+'</b>เกินกำหนด</div>'+
     (isClerk()?'<div class="stat" onclick="go(\'queue\')"><b>'+h.queue+'</b>สแกนรอตรวจ</div>':'')+
-    (isClerk()&&h.noScan!=null?'<div class="stat red" onclick="quick(\'\',\'noscan\')"><b>'+h.noScan+'</b>📷 รอสแกน</div><div class="stat org" onclick="quick(\'out\',\'waitback\')"><b>'+h.waitBack+'</b>รอกลับจากสำนัก</div><div class="stat org" onclick="quick(\'out\',\'waitcopy\')"><b>'+h.waitCopy+'</b>รอสำเนาฉบับลงนาม</div>':'')+'</div>';
+    (isClerk()&&h.noScan!=null?'<div class="stat red" onclick="quick(\'\',\'noscan\')"><b>'+h.noScan+'</b>📷 รอสแกน</div><div class="stat org" onclick="quick(\'out\',\'waitback\')"><b>'+h.waitBack+'</b>รอเรื่องกลับ</div><div class="stat org" onclick="quick(\'out\',\'waitcopy\')"><b>'+h.waitCopy+'</b>รอสำเนาฉบับลงนาม</div>':'')+'</div>';
   var fw=(isClerk()&&h.follow&&h.follow.length)?'<div class="card warnbox"><h3>⚠ ต้องตามต่อ '+h.follow.length+' เรื่อง</h3><div class="muted" style="margin-bottom:6px">เรื่องที่ตกหล่นขั้นตอน กดเข้าไปทำขั้นที่ขาดได้เลย</div>'+list(h.follow.slice(0,15))+(h.follow.length>15?'<div class="muted center">และอีก '+(h.follow.length-15)+' เรื่อง</div>':'')+'</div>':'';
   var at='<div class="card"><h3>📍 เรื่องค้างอยู่ที่ใคร</h3>'+(h.byAt.length?h.byAt.map(function(x){return'<div class="item" onclick="quickAt(\''+esc(x.at)+'\')">'+esc(x.at)+' <b style="float:right">'+x.n+'</b></div>'}).join(''):'<div class="muted">ไม่มีเรื่องค้าง</div>')+'</div>';
   var vw='<div class="grid"><div class="stat" onclick="quick(\'\',\'\')"><b>📂</b>ดูทั้งหมด</div><div class="stat" onclick="quick(\'\',\'\',1)"><b>👤</b>งานที่เกี่ยวกับฉัน</div></div>';
@@ -226,7 +226,7 @@ function showSearch(){var f=S.search;
   $('main').innerHTML='<div class="card"><input id="sq" placeholder="พิมพ์ เลขรับ เลขหนังสือ เรื่อง หน่วยงาน ชื่อคน" value="'+esc(f.q)+'" onkeydown="if(event.key===\'Enter\')doSearch()">'+
   '<div class="chips">'+[[0,'ทุกเรื่อง'],[1,'👤 เกี่ยวกับฉัน']].map(function(c){return'<button class="'+(!!f.mine===!!c[0]?'on':'')+'" onclick="S.search.mine='+(c[0]?'true':'false')+';showSearch()">'+c[1]+'</button>'}).join('')+'</div>'+
   '<div class="chips" id="ck">'+[['','ทั้งหมด'],['in','รับ'],['out','ส่ง']].map(function(c){return'<button class="'+(f.kind===c[0]?'on':'')+'" onclick="S.search.kind=\''+c[0]+'\';showSearch()">'+c[1]+'</button>'}).join('')+'</div>'+
-  '<div class="chips">'+[['','ทุกสถานะ'],['open','ค้าง'],['late','เกินกำหนด'],['noscan','📷 รอสแกน'],['waitback','รอกลับจากสำนัก'],['waitcopy','รอสำเนา'],['done','เสร็จแล้ว']].map(function(c){return'<button class="'+(f.state===c[0]?'on':'')+'" onclick="S.search.state=\''+c[0]+'\';showSearch()">'+c[1]+'</button>'}).join('')+'</div>'+
+  '<div class="chips">'+[['','ทุกสถานะ'],['open','ค้าง'],['late','เกินกำหนด'],['noscan','📷 รอสแกน'],['waitback','รอเรื่องกลับ'],['waitcopy','รอสำเนา'],['done','เสร็จแล้ว']].map(function(c){return'<button class="'+(f.state===c[0]?'on':'')+'" onclick="S.search.state=\''+c[0]+'\';showSearch()">'+c[1]+'</button>'}).join('')+'</div>'+
   (f.at?'<div class="chips"><button class="on" onclick="S.search.at=\'\';showSearch()">อยู่ที่ '+esc(f.at)+' ✕</button></div>':'')+
   '<button class="btn full" onclick="doSearch()">ค้นหา</button></div><div id="sr"></div>';
   doSearch();}
@@ -254,7 +254,7 @@ function openRec(key){load();run('getRecord',S.token,key).then(function(d){
     h+='<div class="card"><h3>➡️ ส่งต่อ / อัปเดต</h3>'+(!files.length?'<div class="warnline">⚠ เรื่องนี้ยังไม่มีสแกน ส่งต่อได้ แต่อย่าลืมสแกนเข้าเรื่อง</div>':'')+
       '<label>ส่งต่อให้ (ตัวเรื่องไปอยู่กับ)</label><input id="acTo" list="dlTargets" placeholder="เว้นว่าง = ไม่ส่งต่อ">'+
       '<label>สำเนาให้ (เพิ่มได้หลายคน)</label>'+ccPicker('acCc','')+
-      (!inn?'<label>ส่งไปที่ (ปลายทาง)</label><select id="acDest"><option value="">-</option>'+DESTS.map(function(x){return'<option>'+x+'</option>'}).join('')+'</select><div class="muted" style="font-size:13px">สำนักลงนาม → รอกลับจากสำนัก · กองอื่น/ภายนอก → รอสำเนาฉบับลงนาม</div>':'')+
+      (!inn?'<label>ส่งไปที่ (ปลายทาง)</label><select id="acDest"><option value="">-</option>'+DESTS.map(function(x){return'<option>'+x+'</option>'}).join('')+'</select><div class="muted" style="font-size:13px">สำนัก/กองอื่น/ภายนอก → รอเรื่องกลับ · "ไปเลย ไม่กลับ" เฉพาะใบปะหน้าเรียน ผอ.กองนั้นโดยตรง → รอสำเนาฉบับลงนาม (เปลี่ยนทีหลังได้)</div>':'')+
       '<label>สถานะ</label><select id="acSt">'+opts(inn?ST_IN:ST_OUT,'',true)+'</select>'+
       '<label>เพิ่มเลข (เลขกอง/สำนัก ถ้ามี)</label><input id="acOther" placeholder="เช่น กอง กท 1603/456">'+
       '<label>ความเห็น / การดำเนินการ</label><input id="acNote">'+
