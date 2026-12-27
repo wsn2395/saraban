@@ -191,7 +191,8 @@ function afterLogin(){
   $('nav').innerHTML=tabs.map(function(t){return'<button id="nv_'+t[0]+'" onclick="go(\''+t[0]+'\')"><span>'+t[1]+'</span>'+t[2]+'</button>'}).join('');
   $('nav').classList.remove('hide'); go('home');
 }
-function go(tab){S.tab=tab;[].forEach.call(document.querySelectorAll('nav button'),function(b){b.classList.toggle('on',b.id==='nv_'+tab)});
+function nv(){return S.v=(S.v||0)+1}
+function go(tab){S.tab=tab;nv();[].forEach.call(document.querySelectorAll('nav button'),function(b){b.classList.toggle('on',b.id==='nv_'+tab)});
   window.scrollTo(0,0);({home:showHome,queue:showQueue,'new':function(){showForm('in')},search:showSearch,pipe:showPipe})[tab]();}
 
 /* ---------- หน้าแรก ---------- */
@@ -200,8 +201,8 @@ function list(items,empty){if(!items.length)return'<div class="muted">'+(empty||
     '<div class="muted">'+(o.kind==='in'?'จาก ':'ถึง ')+esc(o.kind==='in'?o.from:o.to)+' · 📌 '+esc(o.at||'-')+(o.cc?' · 📑 สำเนา '+esc(o.cc):'')+'</div>'+
     '<div>'+(o.noScan?'<span class="tag late">📷 รอสแกน</span>':'')+(o.why?'<span class="tag late">⚠ '+esc(o.why)+(o.days?' · '+o.days+' วัน':'')+'</span>':'')+(o.late?'<span class="tag late">เกินกำหนด '+esc(o.due)+'</span>':'')+(o.urgent&&o.urgent!=='ปกติ'?'<span class="tag urg">'+esc(o.urgent)+'</span>':'')+
     '<span class="tag'+(/เสร็จ|ส่งแล้ว|เวียน/.test(o.status)?' done':'')+'">'+esc(o.status)+'</span></div></div>'}).join('')}
-function showHome(){var c=cget('home');if(c)renderHome(c);else load();
-  run('home',S.token).then(function(h){cset('home',h);if(S.tab==='home')renderHome(h);}).catch(c?function(){}:err)}
+function showHome(){var c=cget('home'),v=S.v;if(c)renderHome(c);else load();
+  run('home',S.token).then(function(h){cset('home',h);if(S.tab==='home'&&v===S.v)renderHome(h);}).catch(c?function(){}:err)}
 function renderHome(h){
   var g='<div class="grid">'+
     '<div class="stat" onclick="quick(\'in\',\'\')"><b>'+h.inToday+'</b>รับวันนี้</div>'+
@@ -231,10 +232,10 @@ function showSearch(){var f=S.search;
   '<button class="btn full" onclick="doSearch()">ค้นหา</button></div><div id="sr"></div>';
   doSearch();}
 function doSearch(){S.search.q=$('sq').value;$('sr').innerHTML='<div class="center muted">กำลังค้นหา…</div>';
-  run('search',S.token,S.search).then(function(r){$('sr').innerHTML='<div class="card"><div class="muted">พบ '+r.total+' เรื่อง'+(r.total>200?' (แสดง 200 เรื่องล่าสุด)':'')+'</div>'+list(r.items,'ไม่พบ')+'</div>'}).catch(err)}
+  var v=S.v;run('search',S.token,S.search).then(function(r){if(v!==S.v||!$('sr'))return;$('sr').innerHTML='<div class="card"><div class="muted">พบ '+r.total+' เรื่อง'+(r.total>200?' (แสดง 200 เรื่องล่าสุด)':'')+'</div>'+list(r.items,'ไม่พบ')+'</div>'}).catch(err)}
 
 /* ---------- รายละเอียด ---------- */
-function openRec(key){load();run('getRecord',S.token,key).then(function(d){
+function openRec(key){var v=nv();load();run('getRecord',S.token,key).then(function(d){if(v!==S.v)return;
   var o=d.rec,inn=o._kind==='in',files=d.files||(d.fileId?[d.fileId]:[]),k=esc(o._key),keys=inn?['วันที่รับ','เลขรับต้นทาง','เลขที่หนังสือ','เลขอื่น','ลงวันที่','จาก','ความเร่งด่วน','มอบให้','สถานะ','กำหนดเสร็จ','อ้างถึง','หมายเหตุ','ผู้บันทึก']:
     ['วันที่ส่ง','เลขที่หนังสือ','เลขอื่น','ลงวันที่','เจ้าของเรื่อง','ถึง','ปลายทาง','ความเร่งด่วน','อ้างถึง','สถานะ','หมายเหตุ','ผู้บันทึก'];
   S.rec=d;
@@ -274,7 +275,7 @@ function doHand(key,accept){var a={to:accept?'':($('hoTo')?$('hoTo').value:''),a
   if(!accept&&!a.to)return toast('เลือกชื่อคนที่จะส่งต่อก่อน');toast('กำลังบันทึก…');
   readUp($('hoFile')).then(function(ph){return run('handoff',S.token,key,a,ph)}).then(function(){toast('บันทึกแล้ว');openRec(key)}).catch(err)}
 function showPrev(id,i){var el=$('pv'+(i||0))||$('pv');el.innerHTML='<div class="muted center">กำลังโหลดภาพ…</div>';
-  run('preview',S.token,id).then(function(src){el.innerHTML=src?'<img class="prev" src="'+src+'">':'<div class="muted">ยังแสดงภาพไม่ได้</div>'}).catch(err)}
+  run('preview',S.token,id).then(function(src){if(!document.body.contains(el))return;el.innerHTML=src?'<img class="prev" src="'+src+'">':'<div class="muted">ยังแสดงภาพไม่ได้</div>'}).catch(err)}
 function doAct(key){var a={to:$('acTo').value,status:$('acSt').value,note:$('acNote').value,cc:$('acCc').value,other:$('acOther').value,dest:$('acDest')?$('acDest').value:''};
   var hasFile=$('acFile')&&$('acFile').files.length;toast('กำลังบันทึก…');
   var p=(a.to||a.status||a.note||a.cc||a.other||a.dest)?run('act',S.token,key,a):Promise.resolve();
@@ -321,19 +322,19 @@ function showForm(kind,pre,fileId){
   if(fileId)h+='<div class="split"><div class="card" id="qprev"><div class="muted center">กำลังโหลดภาพหน้าแรก…</div></div><div>'+fm+tx+'</div></div>';
   else h+=fm+tx;
   $('main').innerHTML=h;
-  if(fileId)run('preview',S.token,fileId).then(function(src){$('qprev').innerHTML=src?'<img class="prev" src="'+src+'">':'<div class="muted">ยังแสดงภาพไม่ได้ (ไฟล์เพิ่งเข้า ลองใหม่ภายหลัง)</div>'});
+  if(fileId)run('preview',S.token,fileId).then(function(src){if(!$('qprev'))return;$('qprev').innerHTML=src?'<img class="prev" src="'+src+'">':'<div class="muted">ยังแสดงภาพไม่ได้ (ไฟล์เพิ่งเข้า ลองใหม่ภายหลัง)</div>'});
 }
 function saveNew(kind,fileId){var d=collect(kind,false);if(!d['เรื่อง'])return toast('กรุณากรอกเรื่อง');
   run('createRecord',S.token,d,fileId||null).then(function(r){toast('บันทึกแล้ว เลข '+r.no);S.pre=null;
     if(fileId)go('queue');else openRec(r.key);}).catch(err)}
-function editRec(key){load();run('getRecord',S.token,key).then(function(d){var o=d.rec;
+function editRec(key){var v=nv();load();run('getRecord',S.token,key).then(function(d){if(v!==S.v)return;var o=d.rec;
   $('main').innerHTML='<button class="btn gray" onclick="openRec(\''+esc(key)+'\')">‹ กลับ</button><div class="card" style="margin-top:10px"><h3>✏️ แก้ไข '+esc(o._no)+'</h3>'+formHtml(o._kind,o,true)+
   '<button class="btn full" onclick="saveEdit(\''+esc(key)+'\',\''+o._kind+'\')">💾 บันทึกการแก้ไข</button></div>';}).catch(err)}
 function saveEdit(key,kind){run('updateRecord',S.token,key,collect(kind,true)).then(function(){toast('แก้ไขแล้ว');openRec(key)}).catch(err)}
 
 /* ---------- เชื่อมท่อ ---------- */
 function showPipe(){if(!S.pf)S.pf={q:'',st:'',sh:''};if(S.pipe)return renderPipe();load();
-  run('pipeList',S.token).then(function(d){S.pipe=d;renderPipe()}).catch(err)}
+  var v=S.v;run('pipeList',S.token).then(function(d){S.pipe=d;if(v===S.v)renderPipe()}).catch(err)}
 function renderPipe(){var d=S.pipe,f=S.pf,sheets=[];d.recs.forEach(function(o){if(sheets.indexOf(o.sheet)<0)sheets.push(o.sheet)});
   var h='<div class="card"><h3>🔧 '+(d.mode==='all'?'ทะเบียนเชื่อมท่อ':'เชื่อมท่อของฉัน')+'</h3><div class="muted">ข้อมูลจากไฟล์ เชื่อมท่อ.xlsx ของธุรการ · อัปเดต '+esc(d.updated||'-')+'</div>'+(d.zones&&d.zones.length?'<div class="muted" style="margin-top:4px">📍 เขตที่ดูแล: '+esc(d.zones.join(' · '))+'</div>':'')+
     '<input id="pq" style="margin-top:8px" placeholder="ค้นหา เลข ท / สบ / เขต / บริษัท / ชื่อผู้รับผิดชอบ" value="'+esc(f.q)+'" oninput="S.pf.q=this.value;pipeList_()">'+
@@ -346,7 +347,7 @@ function pipeList_(){var d=S.pipe,f=S.pf,q=f.q.trim().toLowerCase().split(/\s+/)
   var L=d.recs.map(function(o,i){o._i=i;return o}).filter(function(o){if(f.st==='open'&&o.done)return false;if(f.st==='done'&&!o.done)return false;if(f.sh&&o.sheet!==f.sh)return false;
     var hay=[o.no,o.ref,o.date,o.from,o.subject,o.act,o.note,o.status].join(' ').toLowerCase(),h2=hay.replace(/\s/g,'');
     for(var i=0;i<q.length;i++)if(hay.indexOf(q[i])<0&&h2.indexOf(q[i])<0)return false;return true}).reverse();
-  $('pl').innerHTML='<div class="muted">พบ '+L.length+' เรื่อง'+(L.length>200?' (แสดง 200 เรื่องล่าสุด)':'')+'</div>'+(L.length?L.slice(0,200).map(function(o){
+  if(!$('pl'))return;$('pl').innerHTML='<div class="muted">พบ '+L.length+' เรื่อง'+(L.length>200?' (แสดง 200 เรื่องล่าสุด)':'')+'</div>'+(L.length?L.slice(0,200).map(function(o){
     return'<div class="item" onclick="pipeOpen('+o._i+')"><span class="no">'+esc(o.no)+'</span> <span class="muted">'+esc(o.ref)+' · '+esc(o.date)+'</span><div>'+esc(o.subject)+'</div>'+
       '<div class="muted">'+esc(o.from)+' · '+esc(o.act)+'</div><span class="tag'+(o.done?' done':'')+'">'+esc(o.status)+'</span></div>'}).join(''):'<div class="muted">ไม่พบ</div>')}
 function pipeOpen(i){var o=S.pipe.recs[i];
@@ -362,7 +363,7 @@ function guessKind(x){var t=String(x.text||'').replace(/[ \t]+/g,' '),hd=t.slice
   if(/ส่วนราชการ/.test(hd))return'in';
   if(/(^|\n)\s*\(?\s*(ผู้อำนวยการ|หัวหน้า)?\s*กลุ่มงานวิศวกรรมท่อระบายน้ำ/.test(tl)||/วิศวกรรมท่อระบายน้ำ/.test(x.from||''))return'out';
   return x.kind}
-function showQueue(){load();run('queueList',S.token).then(function(q){q.forEach(function(x){var g=guessKind(x);x.auto=g!==x.kind;x.kind=g});S.queue=q;renderQ()}).catch(err)}
+function showQueue(){var v=nv();load();run('queueList',S.token).then(function(q){if(v!==S.v)return;q.forEach(function(x){var g=guessKind(x);x.auto=g!==x.kind;x.kind=g});S.queue=q;renderQ()}).catch(err)}
 function renderQ(){var q=S.queue;
   var h='<div class="card"><h3>📤 ส่งไฟล์สแกนจากเครื่องนี้</h3><div class="row"><select id="upKind"><option value="in">หนังสือรับ</option><option value="out">หนังสือส่ง</option></select></div>'+
     '<input id="upFile" type="file" accept="application/pdf,image/*" multiple style="margin-top:8px"><button class="btn full" onclick="doUpload()">ส่งไฟล์ + อ่านข้อมูล</button>'+
