@@ -93,6 +93,7 @@ nav span{display:inline;font-size:18px}
 .formgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
 .formgrid .wide{grid-column:1/-1}
 }
+.stp{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid #f1d3df}.stp input[type=checkbox]{width:22px;height:22px;accent-color:#c2386b;flex:none;margin:0}.stp span{flex:1}.stp input:not([type]){width:118px;margin:0;padding:6px 8px}.btn.sm{padding:6px 10px;font-size:14px}
 </style>
 </head>
 <body>
@@ -114,6 +115,7 @@ var THM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.�
 // เปิดจาก GitHub Pages: เรียกหลังบ้านผ่านลิงก์ /exec | เปิดจาก Apps Script โดยตรง: ใช้ google.script.run
 var API='https://script.google.com/macros/s/AKfycbzAUkefoQtT8eduXIiFvbpYWXO9YpyE4pXtilw_ZFsJx4JTBsuP8YFIjRhTh0VRdftx8Q/exec';
 function fileGo(file,mode,btn){var name=file.name;
+  if(mode==='view'){var w=window.open(URL.createObjectURL(file),'_blank');if(w)return;}
   if(mode==='share'&&navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:name}).catch(function(e){if(e&&e.name==='NotAllowedError'&&btn){btn.textContent='📤 แตะอีกครั้งเพื่อส่งต่อ'}});return;}
   if(mode==='share')toast('เครื่องนี้ส่งต่อตรงไม่ได้ จึงดาวน์โหลดให้แทน');
   var a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();
@@ -344,20 +346,52 @@ function renderPipe(){var d=S.pipe,f=S.pf,sheets=[],zs={};d.recs.forEach(functio
     '<div class="chips">'+[['','ทั้งหมด'],['open','ยังไม่ส่งเขต'],['done','ส่งเขตแล้ว']].map(function(c){return'<button class="'+(f.st===c[0]?'on':'')+'" onclick="S.pf.st=\''+c[0]+'\';renderPipe()">'+c[1]+'</button>'}).join('')+'</div>'+
     (sheets.length>1?'<div class="chips">'+[''].concat(sheets).map(function(s){return'<button class="'+(f.sh===s?'on':'')+'" onclick="S.pf.sh=\''+esc(s)+'\';renderPipe()">'+(s?esc(s.replace('รับเชื่อมท่อ ','')):'ทุกปี')+'</button>'}).join('')+'</div>':'')+
     (d.skipped&&d.skipped.length?'<div class="muted" style="margin-top:6px">แท็บที่ยังไม่ได้ดึง (รูปแบบไม่มีหัวตาราง): '+esc(d.skipped.join(', '))+'</div>':'')+
-    '<div class="row" style="margin-top:8px"><button class="btn gray" onclick="S.pipe=null;showPipe()">🔄 โหลดใหม่</button></div></div><div class="card" id="pl"></div>';
+    '<div class="row" style="margin-top:8px">'+(d.canEdit?'<button class="btn" onclick="pipeNew()">➕ ลงรับเรื่องเชื่อมท่อ</button>':'')+'<button class="btn gray" onclick="S.pipe=null;showPipe()">🔄 โหลดใหม่</button></div></div><div class="card" id="pl"></div>';
   $('main').innerHTML=h;pipeList_();}
 function pipeList_(){var d=S.pipe,f=S.pf,q=f.q.trim().toLowerCase().split(/\s+/).filter(String);
   var L=d.recs.map(function(o,i){o._i=i;return o}).filter(function(o){if(f.st==='open'&&o.done)return false;if(f.st==='done'&&!o.done)return false;if(f.sh&&o.sheet!==f.sh)return false;if(f.z){var z=pz(o);if(f.z==='@mine'?(S.pipe.zones||[]).indexOf(z)<0:z!==f.z)return false}
     var hay=[o.no,o.ref,o.date,o.from,o.subject,o.act,o.note,o.status].join(' ').toLowerCase(),h2=hay.replace(/\s/g,'');
     for(var i=0;i<q.length;i++)if(hay.indexOf(q[i])<0&&h2.indexOf(q[i])<0)return false;return true}).reverse();
   if(!$('pl'))return;$('pl').innerHTML='<div class="muted">พบ '+L.length+' เรื่อง'+(L.length>200?' (แสดง 200 เรื่องล่าสุด)':'')+'</div>'+(L.length?L.slice(0,200).map(function(o){
-    return'<div class="item" onclick="pipeOpen('+o._i+')"><span class="no">'+esc(o.no)+'</span> <span class="muted">'+esc(o.ref)+' · '+esc(o.date)+'</span><div>'+esc(o.subject)+'</div>'+
+    return'<div class="item" onclick="pipeOpen('+o._i+')"><span class="no">'+esc(o.no)+'</span>'+(o.files?' 📎':'')+' <span class="muted">'+esc(o.ref)+' · '+esc(o.date)+'</span><div>'+esc(o.subject)+'</div>'+
       '<div class="muted">'+esc(o.from)+' · '+esc(o.act)+'</div><span class="tag'+(o.done?' done':'')+'">'+esc(o.status)+'</span></div>'}).join(''):'<div class="muted">ไม่พบ</div>')}
-function pipeOpen(i){var o=S.pipe.recs[i];
+function thS(d){d=d||new Date();var M=['มค','กพ','มีค','เมย','พค','มิย','กค','สค','กย','ตค','พย','ธค'];return d.getDate()+M[d.getMonth()]+String(d.getFullYear()+543).slice(2)}
+function stepRow(n,lab,val,dis){return'<label class="stp"><input type="checkbox" id="sc'+n+'" '+(val?'checked':'')+(dis?' disabled':'')+' onchange="var t=$(\'sd'+n+'\');if(this.checked&&!t.value)t.value=thS();if(!this.checked)t.value=\'\'"><span>'+esc(lab)+'</span><input id="sd'+n+'" value="'+esc(val||'')+'" placeholder="วันที่"'+(dis?' disabled':'')+' oninput="$(\'sc'+n+'\').checked=!!this.value"></label>'}
+function pipeOpen(i){var o=S.pipe.recs[i],ed=S.pipe.canEdit&&o.row;S.pi=i;
   var kv=[['เลขทะเบียนรับ',o.no],['ที่',o.ref],['ลงวันที่',o.date],['จาก',o.from],['เรื่อง',o.subject],['การปฏิบัติ',o.act],['หมายเหตุ',o.note],['แท็บ',o.sheet]];
+  var st=ed?'<div class="muted" style="font-size:13px">ติ๊กแล้ววันที่วันนี้ขึ้นเอง แก้วันที่ได้</div>'+o.steps.map(function(s,k){return stepRow(k,s[0],s[1])}).join('')+'<button class="btn" style="margin-top:10px;width:100%" onclick="pipeSave('+i+')">บันทึกขั้นตอน</button>'
+    :'<div class="tl">'+o.steps.map(function(s){return'<div style="margin:6px 0">'+(s[1]?'✅ ':'⬜ ')+esc(s[0])+(s[1]?' <b>'+esc(s[1])+'</b>':'')+'</div>'}).join('')+'</div>';
+  var fl='';for(var k=0;k<(o.files||0);k++)fl+='<div class="row" style="margin:4px 0"><span style="flex:1">📎 ไฟล์ที่ '+(k+1)+'</span><button class="btn gray sm" onclick="pFile('+i+',\'view\',this,'+k+')">👁 ดู</button><button class="btn gray sm" onclick="pFile('+i+',\'dl\',this,'+k+')">⬇️</button><button class="btn gray sm" onclick="pFile('+i+',\'share\',this,'+k+')">📤</button></div>';
+  var fc=(o.files||ed)?'<div class="card"><h3>📷 ไฟล์สแกน</h3>'+(fl||'<div class="muted">ยังไม่มีไฟล์ (ไม่บังคับ)</div>')+(ed?'<input type="file" id="pfAdd" accept="image/*,application/pdf" style="margin-top:8px"><button class="btn gray" style="margin-top:6px" onclick="pipeAttach('+i+')">📎 แนบไฟล์</button>':'')+'</div>':'';
   $('main').innerHTML='<button class="btn gray" onclick="renderPipe()">‹ กลับ</button><div class="card" style="margin-top:10px"><div class="no" style="font-size:20px;font-weight:700;color:#c2386b">🔧 '+esc(o.no)+'</div>'+
     '<div class="kv">'+kv.map(function(x){return x[1]?'<div>'+x[0]+'</div><div>'+esc(x[1])+'</div>':''}).join('')+'</div></div>'+
-    '<div class="card"><h3>🧭 ขั้นตอน</h3><div class="tl">'+o.steps.map(function(s){return'<div style="margin:6px 0">'+(s[1]?'✅ ':'⬜ ')+esc(s[0])+(s[1]?' <b>'+esc(s[1])+'</b>':'')+'</div>'}).join('')+'</div></div>';window.scrollTo(0,0)}
+    '<div class="card"><h3>🧭 ขั้นตอน</h3>'+st+'</div>'+fc;window.scrollTo(0,0)}
+function pipeReload(no,find){S.pipe=null;var v=S.v;run('pipeList',S.token).then(function(d){S.pipe=d;if(v!==S.v)return;var k=-1;d.recs.forEach(function(o,j){if(find(o))k=j});if(k>=0)pipeOpen(k);else renderPipe()}).catch(err)}
+function pipeSave(i){var o=S.pipe.recs[i],st={};o.steps.forEach(function(s,k){var v=$('sd'+k).value.trim();if(v!==(s[1]||''))st[s[0]]=v});
+  if(!Object.keys(st).length)return toast('ยังไม่ได้เปลี่ยนอะไร');toast('กำลังบันทึก…');
+  run('pipeSteps',S.token,o.sheet,o.row,st).then(function(){toast('บันทึกแล้ว');pipeReload(o.no,function(x){return x.sheet===o.sheet&&x.row===o.row})}).catch(err)}
+function pipeAttach(i){var o=S.pipe.recs[i];if(!$('pfAdd').files.length)return toast('เลือกไฟล์หรือถ่ายรูปก่อน');toast('กำลังอัปโหลด…');
+  readUp($('pfAdd')).then(function(ph){return run('pipeAttach',S.token,o.sheet,o.row,ph)}).then(function(){toast('แนบแล้ว');pipeReload(o.no,function(x){return x.sheet===o.sheet&&x.row===o.row})}).catch(err)}
+function pFile(i,mode,btn,idx){var o=S.pipe.recs[i],ck='p|'+o.sheet+'|'+o.row+'#'+idx;if(S.fc&&S.fc.key===ck)return fileGo(S.fc.file,mode,btn);
+  toast('กำลังเตรียมไฟล์…');run('pipeFileData',S.token,o.sheet,o.row,idx).then(function(f){var bin=atob(f.b64),u8=new Uint8Array(bin.length);for(var j=0;j<bin.length;j++)u8[j]=bin.charCodeAt(j);
+    var file=new File([u8],f.name||'scan.pdf',{type:f.mime});S.fc={key:ck,file:file};fileGo(file,mode,btn)}).catch(err)}
+function pipeNew(){var d=S.pipe,zs={};d.recs.forEach(function(o){var z=pz(o);if(z)zs[z]=1});Object.keys(d.zoneMap||{}).forEach(function(z){zs[z]=1});
+  var zl=Object.keys(zs).sort(function(a,b){return a.localeCompare(b,'th')});
+  $('main').innerHTML='<button class="btn gray" onclick="renderPipe()">‹ กลับ</button><div class="card" style="margin-top:10px"><h3>🔧 ลงรับเรื่องเชื่อมท่อ</h3>'+
+    '<div class="muted">เลขรับ <b style="color:#c2386b;font-size:18px">'+esc(d.nextNo||'ท ...')+'</b> (ออกเลขให้ตอนบันทึก)</div>'+
+    '<label>ที่ (เลขหนังสือ)</label><input id="pnRef" placeholder="เช่น สบ4913">'+
+    '<label>ลงวันที่ (หนังสือ)</label><input id="pnDate" placeholder="เช่น 5มค70">'+
+    '<label>จาก (เขต)</label><input id="pnFrom" list="dlZone" placeholder="พิมพ์ชื่อเขต เช่น สนง.เขตสะพานสูง" oninput="pipeWho()"><datalist id="dlZone">'+zl.map(function(z){return'<option value="สนง.เขต'+esc(z)+'">'}).join('')+'</datalist>'+
+    '<label>เรื่อง / บริษัท</label><textarea id="pnSub" rows="3" placeholder="เช่น ขออนุญาตเชื่อมท่อระบายน้ำ บจก. ..."></textarea>'+
+    '<label>ผู้รับผิดชอบ (วท เข้า)</label><input id="pnWho" placeholder="ขึ้นเองตามเขต แก้ได้" oninput="this.dataset.ed=1">'+
+    '<label>รับเรื่องวันที่</label><input id="pnRecv" value="'+thS()+'">'+
+    '<label>ขั้นตอนที่ทำแล้ว (ถ้ามี)</label>'+(d.steps||[]).map(function(s,k){return stepRow(k,s,'')}).join('')+
+    '<label>📷 สแกนหน้าแรก (ไม่บังคับ)</label><input type="file" id="pnFile" accept="image/*,application/pdf">'+
+    '<button class="btn" style="margin-top:12px;width:100%" onclick="pipeCreate()">บันทึก</button></div>';window.scrollTo(0,0)}
+function pipeWho(){var z=pz({from:$('pnFrom').value}),m=(S.pipe.zoneMap||{})[z];if(m&&!$('pnWho').dataset.ed)$('pnWho').value=m.split('/').map(function(x){return x.trim()}).join(', ')}
+function pipeCreate(){var d={ref:$('pnRef').value.trim(),date:$('pnDate').value.trim(),from:$('pnFrom').value.trim(),subject:$('pnSub').value.trim(),who:$('pnWho').value.trim(),recv:$('pnRecv').value.trim(),steps:{}};
+  if(!d.subject)return toast('ใส่เรื่องก่อน');(S.pipe.steps||[]).forEach(function(s,k){var v=$('sd'+k).value.trim();if(v)d.steps[s]=v});toast('กำลังบันทึก…');
+  readUp($('pnFile')).then(function(ph){return run('pipeCreate',S.token,d,ph)}).then(function(r){toast('บันทึกแล้ว เลข '+r.no);pipeReload(r.no,function(x){return x.sheet===r.sheet&&x.row===r.row})}).catch(err)}
 
 /* ---------- รอตรวจ (ไฟล์สแกน) ---------- */
 function guessKind(x){var t=String(x.text||'').replace(/[ \t]+/g,' '),hd=t.slice(0,600),tl=t.slice(-500);
