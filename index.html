@@ -335,21 +335,29 @@ function editRec(key){var v=nv();load();run('getRecord',S.token,key).then(functi
 function saveEdit(key,kind){run('updateRecord',S.token,key,collect(kind,true)).then(function(){toast('แก้ไขแล้ว');openRec(key)}).catch(err)}
 
 /* ---------- เชื่อมท่อ ---------- */
-function pz(o){var f=String(o.from||''),m=f.match(/เขต\s*(?:เขต)?\s*([ก-๙]+)/)||f.match(/^(?:สนง|สน)\.?\s*([ก-๙]+)$/);if(!m)return'';var z=m[1].replace('ราษฏร์','ราษฎร์');if(z==='ราษฎร์')z='ราษฎร์บูรณะ';if(/^ป้อมปราบ/.test(z))z='ป้อมปราบศัตรูพ่าย';return z}
+var BKZ='พระนคร ดุสิต หนองจอก บางรัก บางเขน บางกะปิ ปทุมวัน ป้อมปราบศัตรูพ่าย พระโขนง มีนบุรี ลาดกระบัง ยานนาวา สัมพันธวงศ์ พญาไท ธนบุรี บางกอกใหญ่ ห้วยขวาง คลองสาน ตลิ่งชัน บางกอกน้อย บางขุนเทียน ภาษีเจริญ หนองแขม ราษฎร์บูรณะ บางพลัด ดินแดง บึงกุ่ม สาทร บางซื่อ จตุจักร บางคอแหลม ประเวศ คลองเตย สวนหลวง จอมทอง ดอนเมือง ราชเทวี ลาดพร้าว วัฒนา บางแค หลักสี่ สายไหม คันนายาว สะพานสูง วังทองหลาง คลองสามวา บางนา ทวีวัฒนา ทุ่งครุ บางบอน'.split(' ').sort(function(a,b){return b.length-a.length});
+// สถานที่ที่รู้เขตแน่นอน (ค้นจากที่อยู่ทางการ) ใช้เมื่อช่อง "จาก" ไม่มีชื่อเขต
+var PZ_PLACE=[['ราชานุกูล','ดินแดง'],['ไบเทค','บางนา'],['วัดราชประดิษฐ์','พระนคร'],['ราชวิทยาลัยจุฬาภรณ์','หลักสี่'],['บางกระดี่','บางขุนเทียน'],['บางขุนเทียนชายทะเล','บางขุนเทียน']];
+function pzFind(t){t=String(t||'').replace(/\s/g,'').replace(/ราษฏร์/g,'ราษฎร์').replace(/ป้อมปราบ(?!ศัตรู)/g,'ป้อมปราบศัตรูพ่าย').replace(/ราษฎร์(?!บูรณะ)/g,'ราษฎร์บูรณะ');var out=[];
+  BKZ.forEach(function(z){if(t.indexOf(z)>=0&&!out.some(function(o){return o.indexOf(z)>=0}))out.push(z)});return out}
+// คืนรายชื่อเขต (เฉพาะ 50 เขต กทม.): 1) ช่อง จาก 2) คำว่า "เขตX" ในเรื่อง 3) สถานที่ที่รู้เขต
+function pzs(o){var z=pzFind(o.from);if(z.length)return z;var s=String(o.subject||'').replace(/\s/g,''),m=s.match(/เขต[ก-๙]+/g);if(m){z=pzFind(m.join(' '));if(z.length)return z}
+  var t=s+String(o.from||'').replace(/\s/g,'');PZ_PLACE.forEach(function(p){if(t.indexOf(p[0])>=0&&z.indexOf(p[1])<0)z.push(p[1])});return z}
+function pz(o){return pzs(o)[0]||''}
 function showPipe(){if(!S.pf)S.pf={q:'',st:'',sh:'',z:''};if(S.pipe)return renderPipe();load();
   var v=S.v;run('pipeList',S.token).then(function(d){S.pipe=d;if(v===S.v)renderPipe()}).catch(err)}
-function renderPipe(){var d=S.pipe,f=S.pf,sheets=[],zs={};d.recs.forEach(function(o){if(sheets.indexOf(o.sheet)<0)sheets.push(o.sheet);var z=pz(o);if(z)zs[z]=(zs[z]||0)+1});
-  var zl=Object.keys(zs).sort(function(a,b){return a.localeCompare(b,'th')}),mz=(d.zones||[]);
+function renderPipe(){var d=S.pipe,f=S.pf,sheets=[],zs={};d.recs.forEach(function(o){if(sheets.indexOf(o.sheet)<0)sheets.push(o.sheet);var z=pzs(o);if(!z.length)zs['@none']=(zs['@none']||0)+1;z.forEach(function(x){zs[x]=(zs[x]||0)+1})});
+  var nz=zs['@none']||0;delete zs['@none'];var zl=Object.keys(zs).sort(function(a,b){return a.localeCompare(b,'th')}),mz=(d.zones||[]);
   var h='<div class="card"><h3>🔧 '+(d.mode==='all'?'ทะเบียนเชื่อมท่อ':'เชื่อมท่อของฉัน')+'</h3><div class="muted">ข้อมูลจากไฟล์ เชื่อมท่อ.xlsx ของธุรการ · อัปเดต '+esc(d.updated||'-')+'</div>'+(d.zones&&d.zones.length?'<div class="muted" style="margin-top:4px">📍 เขตที่ดูแล: '+esc(d.zones.join(' · '))+'</div>':'')+
     '<input id="pq" style="margin-top:8px" placeholder="ค้นหา เลข ท / สบ / เขต / บริษัท / ชื่อผู้รับผิดชอบ" value="'+esc(f.q)+'" oninput="S.pf.q=this.value;pipeList_()">'+
-    '<select id="pz" style="margin-top:8px" onchange="S.pf.z=this.value;pipeList_()"><option value="">📍 ทุกเขต ('+zl.length+' เขต)</option>'+(mz.length?'<option value="@mine"'+(f.z==='@mine'?' selected':'')+'>⭐ เขตที่ฉันดูแล ('+mz.length+' เขต)</option>':'')+zl.map(function(z){return'<option value="'+esc(z)+'"'+(f.z===z?' selected':'')+'>เขต'+esc(z)+' ('+zs[z]+')</option>'}).join('')+'</select>'+
+    '<select id="pz" style="margin-top:8px" onchange="S.pf.z=this.value;pipeList_()"><option value="">📍 ทุกเขต ('+zl.length+' เขต)</option>'+(mz.length?'<option value="@mine"'+(f.z==='@mine'?' selected':'')+'>⭐ เขตที่ฉันดูแล ('+mz.length+' เขต)</option>':'')+zl.map(function(z){return'<option value="'+esc(z)+'"'+(f.z===z?' selected':'')+'>เขต'+esc(z)+' ('+zs[z]+')</option>'}).join('')+(nz?'<option value="@none"'+(f.z==='@none'?' selected':'')+'>❓ ไม่ระบุเขต ('+nz+')</option>':'')+'</select>'+
     '<div class="chips">'+[['','ทั้งหมด'],['open','ยังไม่ส่งเขต'],['done','ส่งเขตแล้ว']].map(function(c){return'<button class="'+(f.st===c[0]?'on':'')+'" onclick="S.pf.st=\''+c[0]+'\';renderPipe()">'+c[1]+'</button>'}).join('')+'</div>'+
     (sheets.length>1?'<div class="chips">'+[''].concat(sheets).map(function(s){return'<button class="'+(f.sh===s?'on':'')+'" onclick="S.pf.sh=\''+esc(s)+'\';renderPipe()">'+(s?esc(s.replace('รับเชื่อมท่อ ','')):'ทุกปี')+'</button>'}).join('')+'</div>':'')+
     (d.skipped&&d.skipped.length?'<div class="muted" style="margin-top:6px">แท็บที่ยังไม่ได้ดึง (รูปแบบไม่มีหัวตาราง): '+esc(d.skipped.join(', '))+'</div>':'')+
     '<div class="row" style="margin-top:8px">'+(d.canEdit?'<button class="btn" onclick="pipeNew()">➕ ลงรับเรื่องเชื่อมท่อ</button>':'')+'<button class="btn gray" onclick="S.pipe=null;showPipe()">🔄 โหลดใหม่</button></div></div><div class="card" id="pl"></div>';
   $('main').innerHTML=h;pipeList_();}
 function pipeList_(){var d=S.pipe,f=S.pf,q=f.q.trim().toLowerCase().split(/\s+/).filter(String);
-  var L=d.recs.map(function(o,i){o._i=i;return o}).filter(function(o){if(f.st==='open'&&o.done)return false;if(f.st==='done'&&!o.done)return false;if(f.sh&&o.sheet!==f.sh)return false;if(f.z){var z=pz(o);if(f.z==='@mine'?(S.pipe.zones||[]).indexOf(z)<0:z!==f.z)return false}
+  var L=d.recs.map(function(o,i){o._i=i;return o}).filter(function(o){if(f.st==='open'&&o.done)return false;if(f.st==='done'&&!o.done)return false;if(f.sh&&o.sheet!==f.sh)return false;if(f.z){var z=pzs(o),mz=S.pipe.zones||[];if(f.z==='@none'?z.length:f.z==='@mine'?!z.some(function(x){return mz.indexOf(x)>=0}):z.indexOf(f.z)<0)return false}
     var hay=[o.no,o.ref,o.date,o.from,o.subject,o.act,o.note,o.status].join(' ').toLowerCase(),h2=hay.replace(/\s/g,'');
     for(var i=0;i<q.length;i++)if(hay.indexOf(q[i])<0&&h2.indexOf(q[i])<0)return false;return true}).reverse();
   if(!$('pl'))return;$('pl').innerHTML='<div class="muted">พบ '+L.length+' เรื่อง'+(L.length>200?' (แสดง 200 เรื่องล่าสุด)':'')+'</div>'+(L.length?L.slice(0,200).map(function(o){
@@ -375,8 +383,8 @@ function pipeAttach(i){var o=S.pipe.recs[i];if(!$('pfAdd').files.length)return t
 function pFile(i,mode,btn,idx){var o=S.pipe.recs[i],ck='p|'+o.sheet+'|'+o.row+'#'+idx;if(S.fc&&S.fc.key===ck)return fileGo(S.fc.file,mode,btn);
   toast('กำลังเตรียมไฟล์…');run('pipeFileData',S.token,o.sheet,o.row,idx).then(function(f){var bin=atob(f.b64),u8=new Uint8Array(bin.length);for(var j=0;j<bin.length;j++)u8[j]=bin.charCodeAt(j);
     var file=new File([u8],f.name||'scan.pdf',{type:f.mime});S.fc={key:ck,file:file};fileGo(file,mode,btn)}).catch(err)}
-function pipeNew(){var d=S.pipe,zs={};d.recs.forEach(function(o){var z=pz(o);if(z)zs[z]=1});Object.keys(d.zoneMap||{}).forEach(function(z){zs[z]=1});
-  var zl=Object.keys(zs).sort(function(a,b){return a.localeCompare(b,'th')});
+function pipeNew(){var d=S.pipe,zs={};d.recs.forEach(function(o){pzs(o).forEach(function(z){zs[z]=1})});Object.keys(d.zoneMap||{}).forEach(function(z){zs[z]=1});
+  var nz=zs['@none']||0;delete zs['@none'];var zl=Object.keys(zs).sort(function(a,b){return a.localeCompare(b,'th')});
   $('main').innerHTML='<button class="btn gray" onclick="renderPipe()">‹ กลับ</button><div class="card" style="margin-top:10px"><h3>🔧 ลงรับเรื่องเชื่อมท่อ</h3>'+
     '<div class="muted">เลขรับ <b style="color:#c2386b;font-size:18px">'+esc(d.nextNo||'ท ...')+'</b> (ออกเลขให้ตอนบันทึก)</div>'+
     '<label>ที่ (เลขหนังสือ)</label><input id="pnRef" placeholder="เช่น สบ4913">'+
