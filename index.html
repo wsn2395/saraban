@@ -21,6 +21,10 @@ body{margin:0;font-family:Sarabun,system-ui,sans-serif;background:#fdf5f8;color:
 header b,.btn,.chips button.on{text-shadow:0 1px 2px rgba(90,10,40,.25)}
 header{position:sticky;top:0;z-index:5;background:linear-gradient(120deg,#b02e60 0%,#d6457a 45%,#f08fb4 100%);box-shadow:0 2px 8px rgba(214,69,122,.18);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px}
 header b{flex:1;font-size:17px}
+.whobox{margin-top:10px;background:#fbe3ec;border-radius:12px;padding:10px 12px;line-height:1.7}
+.ccp{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border:1px solid #e6d3db;border-radius:10px;padding:6px 8px;background:#fff}
+.ccChip{background:#fbe3ec;color:#a02a58;border-radius:16px;padding:3px 10px;font-size:14px}.ccChip b{cursor:pointer;margin-left:4px}
+.ccp .ccIn{border:0;flex:1;min-width:140px;margin:0;padding:4px;outline:none}
 body.lg header{display:none}
 .lgBn{position:relative;overflow:hidden;margin:-12px -12px 14px;padding:26px 18px 30px;background:linear-gradient(120deg,#b02e60 0%,#d6457a 45%,#f08fb4 100%);color:#fff;display:flex;align-items:center;gap:16px;border-radius:0 0 22px 22px}
 .lgBn:before,.lgBn:after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.12)}
@@ -191,7 +195,7 @@ function go(tab){S.tab=tab;[].forEach.call(document.querySelectorAll('nav button
 /* ---------- หน้าแรก ---------- */
 function list(items,empty){if(!items.length)return'<div class="muted">'+(empty||'ไม่มี')+'</div>';
   return items.map(function(o){return'<div class="item" onclick="openRec(\''+esc(o.key)+'\')"><span class="no">'+esc(o.no)+'</span> <span class="muted">'+esc(o.date)+'</span><div class="sub">'+esc(o.subject)+'</div>'+
-    '<div class="muted">'+(o.kind==='in'?'จาก ':'ถึง ')+esc(o.kind==='in'?o.from:o.to)+' · อยู่ที่ '+esc(o.at||'-')+'</div>'+
+    '<div class="muted">'+(o.kind==='in'?'จาก ':'ถึง ')+esc(o.kind==='in'?o.from:o.to)+' · 📌 '+esc(o.at||'-')+(o.cc?' · 📑 สำเนา '+esc(o.cc):'')+'</div>'+
     '<div>'+(o.late?'<span class="tag late">เกินกำหนด '+esc(o.due)+'</span>':'')+(o.urgent&&o.urgent!=='ปกติ'?'<span class="tag urg">'+esc(o.urgent)+'</span>':'')+
     '<span class="tag'+(/เสร็จ|ส่งแล้ว|เวียน/.test(o.status)?' done':'')+'">'+esc(o.status)+'</span></div></div>'}).join('')}
 function showHome(){var c=cget('home');if(c)renderHome(c);else load();
@@ -227,10 +231,10 @@ function doSearch(){S.search.q=$('sq').value;$('sr').innerHTML='<div class="cent
 
 /* ---------- รายละเอียด ---------- */
 function openRec(key){load();run('getRecord',S.token,key).then(function(d){
-  var o=d.rec,inn=o._kind==='in',keys=inn?['วันที่รับ','เลขรับต้นทาง','เลขที่หนังสือ','ลงวันที่','จาก','ความเร่งด่วน','มอบให้','อยู่ที่','สถานะ','กำหนดเสร็จ','อ้างถึง','หมายเหตุ','ผู้บันทึก']:
-    ['วันที่ส่ง','เลขที่หนังสือ','ลงวันที่','เจ้าของเรื่อง','ถึง','ความเร่งด่วน','อ้างถึง','อยู่ที่','สถานะ','หมายเหตุ','ผู้บันทึก'];
+  var o=d.rec,inn=o._kind==='in',keys=inn?['วันที่รับ','เลขรับต้นทาง','เลขที่หนังสือ','ลงวันที่','จาก','ความเร่งด่วน','มอบให้','สถานะ','กำหนดเสร็จ','อ้างถึง','หมายเหตุ','ผู้บันทึก']:
+    ['วันที่ส่ง','เลขที่หนังสือ','ลงวันที่','เจ้าของเรื่อง','ถึง','ความเร่งด่วน','อ้างถึง','สถานะ','หมายเหตุ','ผู้บันทึก'];
   var h='<button class="btn gray" onclick="go(S.tab)">‹ กลับ</button><div class="cols" style="margin-top:10px"><div><div class="card"><div class="no" style="font-size:20px;font-weight:700;color:#c2386b">'+(inn?'📥 ':'📤 ')+esc(o._no)+'</div>'+
-    '<div style="font-size:17px;margin:6px 0 10px">'+esc(o['เรื่อง'])+'</div><div class="kv">'+keys.map(function(k){return o[k]?'<div>'+k+'</div><div>'+esc(o[k])+'</div>':''}).join('')+'</div>'+
+    '<div style="font-size:17px;margin:6px 0 10px">'+esc(o['เรื่อง'])+'</div><div class="kv">'+keys.map(function(k){return o[k]?'<div>'+lbl(k)+'</div><div>'+esc(o[k])+'</div>':''}).join('')+'</div>'+(!d.old&&o['อยู่ที่']?'<div class="whobox"><div>📌 <b>ตัวเรื่องจริงอยู่ที่</b> '+esc(o['อยู่ที่'])+'</div>'+(o['สำเนาถึง']?'<div>📑 <b>สำเนาให้</b> '+esc(o['สำเนาถึง'])+' <span class="muted">(รับทราบ/ร่วมดำเนินการ ไม่ใช่ตัวเรื่อง)</span></div>':'')+'</div>':'')+
     (o._late?'<div style="margin-top:8px"><span class="tag late">เกินกำหนด</span></div>':'')+
     (d.fileId?'<div class="row" style="margin-top:8px"><button class="btn" onclick="fileAct(\''+esc(o._key)+'\',\'dl\')">⬇️ ดาวน์โหลด PDF</button><button class="btn" onclick="fileAct(\''+esc(o._key)+'\',\'share\')">📤 ส่งต่อ</button></div>':'')+
     (d.fileUrl?'<a class="btn gray full" style="text-align:center;text-decoration:none" target="_blank" href="'+esc(d.fileUrl)+'">📄 เปิดไฟล์สแกน</a>':
@@ -240,7 +244,7 @@ function openRec(key){load();run('getRecord',S.token,key).then(function(d){
   if(d.old)h+='<div class="card muted">📚 ทะเบียนเดิม (ก่อนใช้แอป) ดูอย่างเดียว</div>';
   else if(d.canEdit||S.user.role==='ผู้บริหาร'){
     h+='<div class="card"><h3>➡️ ส่งต่อ / อัปเดต</h3><label>ส่งต่อให้</label><input id="acTo" list="dlTargets" placeholder="เว้นว่าง = ไม่ส่งต่อ">'+
-      '<label>สถานะ</label><select id="acSt">'+opts(inn?ST_IN:ST_OUT,'',true)+'</select>'+
+      '<label>สำเนาให้ (เพิ่มได้หลายคน)</label>'+ccPicker('acCc','')+'<label>สถานะ</label><select id="acSt">'+opts(inn?ST_IN:ST_OUT,'',true)+'</select>'+
       '<label>ความเห็น / การดำเนินการ</label><input id="acNote">'+
       '<button class="btn full" onclick="doAct(\''+esc(o._key)+'\')">บันทึก</button></div>';}
   h+='<div class="card"><h3>🧭 เส้นทางเรื่อง</h3><div class="tl">'+(d.log.length?d.log.map(function(l){return'<div><b>'+esc(l.from)+' → '+esc(l.to)+'</b><br><span class="muted">'+esc(l.time)+' · '+esc(l.act)+' · โดย '+esc(l.by)+'</span></div>'}).join(''):'<div class="muted">ยังไม่มี</div>')+'</div></div>';
@@ -249,28 +253,39 @@ function openRec(key){load();run('getRecord',S.token,key).then(function(d){
 }).catch(err)}
 function showPrev(id){$('pv').innerHTML='<div class="muted center">กำลังโหลดภาพ…</div>';
   run('preview',S.token,id).then(function(src){$('pv').innerHTML=src?'<img class="prev" src="'+src+'">':'<div class="muted">ยังแสดงภาพไม่ได้</div>'}).catch(err)}
-function doAct(key){var a={to:$('acTo').value,status:$('acSt').value,note:$('acNote').value};
+function doAct(key){var a={to:$('acTo').value,status:$('acSt').value,note:$('acNote').value,cc:$('acCc').value};
   run('act',S.token,key,a).then(function(){toast('บันทึกแล้ว');openRec(key)}).catch(err)}
 
 /* ---------- ฟอร์มลงทะเบียน / แก้ไข ---------- */
+var LBL={'มอบให้':'มอบให้ (ผู้รับผิดชอบหลัก)','อยู่ที่':'ตัวเรื่องอยู่ที่','สำเนาถึง':'สำเนาให้'};
+function lbl(k){return LBL[k]||k}
+function ccPicker(id,val){var a=String(val||'').split(/[,\/]+/).map(function(x){return x.trim()}).filter(String);
+  return'<div class="ccp" id="'+id+'_w"><input type="hidden" id="'+id+'" value="'+esc(a.join(', '))+'"><span class="ccChips">'+a.map(function(n){return ccChip(id,n)}).join('')+'</span>'+
+  '<input class="ccIn" list="dlTargets" placeholder="+ พิมพ์/เลือกชื่อ" onchange="ccAdd(\''+id+'\',this)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();ccAdd(\''+id+'\',this)}"></div>'}
+function ccChip(id,n){return'<span class="ccChip">'+esc(n)+' <b onclick="ccDel(\''+id+'\',this)">✕</b></span>'}
+function ccVals(id){return $(id).value.split(/\s*,\s*/).filter(String)}
+function ccAdd(id,el){var n=el.value.trim();el.value='';if(!n)return;var a=ccVals(id);if(a.indexOf(n)>=0)return;a.push(n);$(id).value=a.join(', ');
+  $(id+'_w').querySelector('.ccChips').insertAdjacentHTML('beforeend',ccChip(id,n))}
+function ccDel(id,b){var chip=b.parentNode,n=chip.firstChild.textContent.trim();$(id).value=ccVals(id).filter(function(x){return x!==n}).join(', ');chip.remove()}
 function field(k,type,val,extra){var id='f_'+k;
   if(type==='area')return'<div class="wide"><label>'+k+'</label><textarea id="'+id+'">'+esc(val)+'</textarea></div>';
   if(type==='sel')return'<div><label>'+k+'</label><select id="'+id+'">'+extra+'</select></div>';
-  if(type==='list')return'<div><label>'+k+'</label><input id="'+id+'" list="dlTargets" value="'+esc(val)+'"></div>';
+  if(type==='list')return'<div><label>'+lbl(k)+'</label><input id="'+id+'" list="dlTargets" value="'+esc(val)+'"></div>';
+  if(type==='cc')return'<div class="wide"><label>'+lbl(k)+' <span class="muted">เลือกได้หลายคน</span></label>'+ccPicker(id,val)+'</div>';
   return'<div><label>'+k+(extra?' <span class="muted">'+extra+'</span>':'')+'</label><input id="'+id+'" type="'+(type||'text')+'" value="'+esc(val)+'"></div>';}
 function formHtml(kind,v,isEdit){return'<div class="formgrid">'+formInner(kind,v,isEdit)+'</div>'}
 function formInner(kind,v,isEdit){v=v||{};
   if(kind==='in')return field('วันที่รับ','date',thToIso(v['วันที่รับ'])||todayIso())+field('เลขรับต้นทาง','text',v['เลขรับต้นทาง'],'เช่น สบ123 / จ45 / ท67')+
     field('เลขที่หนังสือ','text',v['เลขที่หนังสือ'],'เช่น กท 0903/1234')+field('ลงวันที่','text',v['ลงวันที่'],'เช่น 5 ม.ค. 2570')+field('จาก','text',v['จาก'])+
-    field('เรื่อง','area',v['เรื่อง'])+field('ความเร่งด่วน','sel','',opts(URG,v['ความเร่งด่วน']||'ปกติ'))+field('มอบให้','list',v['มอบให้'])+
+    field('เรื่อง','area',v['เรื่อง'])+field('ความเร่งด่วน','sel','',opts(URG,v['ความเร่งด่วน']||'ปกติ'))+field('มอบให้','list',v['มอบให้'])+field('สำเนาถึง','cc',v['สำเนาถึง'])+
     field('กำหนดเสร็จ','date',thToIso(v['กำหนดเสร็จ']))+field('อ้างถึง','text',v['อ้างถึง'],'เช่น เลขส่งที่ตอบ')+field('หมายเหตุ','text',v['หมายเหตุ'])+
     (isEdit?field('สถานะ','sel','',opts(ST_IN,v['สถานะ']))+field('อยู่ที่','list',v['อยู่ที่']):'');
   return field('วันที่ส่ง','date',thToIso(v['วันที่ส่ง'])||todayIso())+field('เลขที่หนังสือ','text',v['เลขที่หนังสือ'],'เช่น กท 1603/123')+field('ลงวันที่','text',v['ลงวันที่'],'เช่น 5 ม.ค. 2570')+
-    field('เจ้าของเรื่อง','list',v['เจ้าของเรื่อง'])+field('ถึง','text',v['ถึง'])+field('เรื่อง','area',v['เรื่อง'])+
+    field('เจ้าของเรื่อง','list',v['เจ้าของเรื่อง'])+field('สำเนาถึง','cc',v['สำเนาถึง'])+field('ถึง','text',v['ถึง'])+field('เรื่อง','area',v['เรื่อง'])+
     field('ความเร่งด่วน','sel','',opts(URG,v['ความเร่งด่วน']||'ปกติ'))+field('อ้างถึง','text',v['อ้างถึง'],'เช่น เลขรับที่ตอบ')+field('หมายเหตุ','text',v['หมายเหตุ'])+
     field('สถานะ','sel','',opts(ST_OUT,v['สถานะ']||'ส่งแล้ว'))+(isEdit?field('อยู่ที่','list',v['อยู่ที่']):'');}
-function collect(kind,isEdit){var ks=kind==='in'?['วันที่รับ','เลขรับต้นทาง','เลขที่หนังสือ','ลงวันที่','จาก','เรื่อง','ความเร่งด่วน','มอบให้','กำหนดเสร็จ','อ้างถึง','หมายเหตุ']:
-  ['วันที่ส่ง','เลขที่หนังสือ','ลงวันที่','เจ้าของเรื่อง','ถึง','เรื่อง','ความเร่งด่วน','อ้างถึง','หมายเหตุ','สถานะ'];
+function collect(kind,isEdit){var ks=kind==='in'?['วันที่รับ','เลขรับต้นทาง','เลขที่หนังสือ','ลงวันที่','จาก','เรื่อง','ความเร่งด่วน','มอบให้','สำเนาถึง','กำหนดเสร็จ','อ้างถึง','หมายเหตุ']:
+  ['วันที่ส่ง','เลขที่หนังสือ','ลงวันที่','เจ้าของเรื่อง','สำเนาถึง','ถึง','เรื่อง','ความเร่งด่วน','อ้างถึง','หมายเหตุ','สถานะ'];
   if(isEdit){ks.push('อยู่ที่');if(kind==='in')ks.push('สถานะ');}
   var d={kind:kind};ks.forEach(function(k){var e=$('f_'+k);if(e)d[k]=e.value});return d;}
 function showForm(kind,pre,fileId){
