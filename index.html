@@ -409,10 +409,14 @@ function guessKind(x){var t=String(x.text||'').replace(/[ \t]+/g,' '),hd=t.slice
   if(/(^|\n)\s*\(?\s*(ผู้อำนวยการ|หัวหน้า)?\s*กลุ่มงานวิศวกรรมท่อระบายน้ำ/.test(tl)||/วิศวกรรมท่อระบายน้ำ/.test(x.from||''))return'out';
   return x.kind}
 function showQueue(){var v=nv();load();run('queueList',S.token).then(function(q){if(v!==S.v)return;q.forEach(function(x){var g=guessKind(x);x.auto=g!==x.kind;x.kind=g});S.queue=q;renderQ()}).catch(err)}
+function scanNow(){var b=$('scanNowBtn');b.disabled=true;b.textContent='⏳ กำลังอ่านไฟล์… (ล็อตใหญ่อาจใช้ 1–5 นาที)';
+  run('scanNow',S.token).then(function(r){toast('✅ อ่านไฟล์ใหม่ '+(r.done||0)+' ไฟล์'+(r.more?' เหลืออีก กดซ้ำได้':''));showQueue()})
+  .catch(function(e){b.disabled=false;b.textContent='⚡ สแกนล็อตนี้เสร็จแล้ว อ่านไฟล์ใน Drive ทันที';
+    toast(/ไม่รู้จัก|unknown|not a function|ไม่พบคำสั่ง/i.test(e.message||e)?'ปุ่มนี้ยังไม่เปิดใช้ ระบบจะอ่านเองภายใน 10 นาที':'⚠️ '+(e.message||e))})}
 function renderQ(){var q=S.queue;
   var h='<div class="card"><h3>📤 ส่งไฟล์สแกนจากเครื่องนี้</h3><div class="row"><select id="upKind"><option value="in">หนังสือรับ</option><option value="out">หนังสือส่ง</option></select></div>'+
     '<input id="upFile" type="file" accept="application/pdf,image/*" multiple style="margin-top:8px"><button class="btn full" onclick="doUpload()">ส่งไฟล์ + อ่านข้อมูล</button>'+
-    '<div class="muted" style="margin-top:6px">หรือวางไฟล์ในโฟลเดอร์ Drive "1 สแกนหนังสือรับ" / "2 สแกนหนังสือส่ง" ระบบจะอ่านให้ทุก 10 นาที<br>วางรวมโฟลเดอร์เดียวก็ได้ ระบบดูจากหัวหนังสือว่าเป็นรับหรือส่ง ถ้าเดาผิดกด ⇄ สลับได้</div></div>';
+    '<div class="muted" style="margin-top:6px">หรือวางไฟล์ในโฟลเดอร์ Drive "1 สแกนหนังสือรับ" / "2 สแกนหนังสือส่ง" ระบบจะอ่านให้ทุก 10 นาที หรือกดปุ่มด้านล่างให้อ่านทันที<br>วางรวมโฟลเดอร์เดียวก็ได้ ระบบดูจากหัวหนังสือว่าเป็นรับหรือส่ง ถ้าเดาผิดกด ⇄ สลับได้</div><button class="btn full" id="scanNowBtn" onclick="scanNow()" style="margin-top:8px">⚡ สแกนล็อตนี้เสร็จแล้ว อ่านไฟล์ใน Drive ทันที</button></div>';
   h+='<div class="card"><h3>รอตรวจ '+q.length+' ไฟล์</h3>'+(q.length?q.map(function(x,i){return'<div class="item"><div onclick="openQ('+i+')"><span class="tag" style="background:'+(x.kind==='in'?'#e3f0ff':'#fff1d6')+'">'+(x.kind==='in'?'📥 รับ':'📤 ส่ง')+'</span><b>'+esc(x.subject||'(อ่านเรื่องไม่ได้)')+'</b>'+
     '<div class="muted">'+esc(x.docNo||'-')+' · '+esc(x.docDate||'-')+' · '+esc(x.from||x.to||'-')+'</div><div class="muted">'+esc(x.name)+' · เข้า '+esc(x.time)+'</div></div>'+
     qMatch(x,i)+'<div class="row" style="margin-top:6px"><button class="btn" onclick="openQ('+i+')">ตรวจ + ลงทะเบียน</button><button class="btn gray" onclick="swapQ('+i+')">⇄ เป็น'+(x.kind==='in'?'ส่ง':'รับ')+'</button><button class="btn gray" onclick="discardQ('+i+')">ไม่ลงทะเบียน</button></div></div>'}).join(''):'<div class="muted">ไม่มีไฟล์รอตรวจ</div>')+'</div>';

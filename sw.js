@@ -1,5 +1,5 @@
 // เก็บหน้าแอปไว้ในเครื่อง: เปิดครั้งต่อไปขึ้นเร็ว และถ้ามีเวอร์ชันใหม่จะใช้ของใหม่ทันทีเมื่อมีเน็ต
-var C = 'saraban-v25';
+var C = 'saraban-v26';
 var SHELL = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-hdr.png', 'fonts/SaoChingcha-Regular.ttf', 'fonts/SaoChingcha-Bold.ttf'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(C).then(function (c) { return c.addAll(SHELL); })); self.skipWaiting(); });
 self.addEventListener('activate', function (e) {
