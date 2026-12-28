@@ -425,8 +425,8 @@ function qMatch(x,i){var m=x.match||{};
 function attachQ(i,target){var x=S.queue[i];if(!target)return toast('ใส่เลขเรื่องก่อน');var to=$('qTo'+i)?$('qTo'+i).value:'';toast('กำลังแนบ…');
   run('attachScan',S.token,x.fileId,target,{to:to}).then(function(r){toast('แนบเข้า '+r.no+' แล้ว');showQueue()}).catch(err)}
 function openQ(i){var x=S.queue[i];
-  S.pre=x.kind==='in'?{'เลขที่หนังสือ':x.docNo,'ลงวันที่':x.docDate,'จาก':x.from,'เรื่อง':x.subject,_text:x.text}:
-    {'เลขที่หนังสือ':x.docNo,'ลงวันที่':x.docDate,'ถึง':x.to,'เรื่อง':x.subject,_text:x.text};
+  S.pre=x.kind==='in'?{'เลขอื่น':x.other||'','เลขที่หนังสือ':x.docNo,'ลงวันที่':x.docDate,'จาก':x.from,'เรื่อง':x.subject,_text:x.text}:
+    {'เลขอื่น':x.other||'','เลขที่หนังสือ':x.docNo,'ลงวันที่':x.docDate,'ถึง':x.to,'เรื่อง':x.subject,_text:x.text};
   showForm(x.kind,S.pre,x.fileId);}
 function swapQ(i){var x=S.queue[i];x.kind=x.kind==='in'?'out':'in';renderQ()}
 function discardQ(i){var x=S.queue[i];if(!confirm('ไม่ลงทะเบียนไฟล์นี้?'))return;
