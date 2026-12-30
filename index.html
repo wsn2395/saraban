@@ -329,6 +329,7 @@ function rvScanDay(name){var m=String(name||'').match(/(25\d\d)[-_.]?(\d\d)[-_.]
 function rvDayT(s){var m=String(s||'').match(/(\d{1,2})\s*([ก-๙\.]+)\s*(\d{4})/);if(!m)return null;var k=TH_MS.indexOf(m[2]);return k<0?null:(+m[3])*400+(k+1)*32+(+m[1])}
 function rvRank(x){var sd=rvScanDay(x.name);return x.opts.map(function(o,k){var g=String(o.subject||'').replace(/\s+/g,'').length<=25,t=rvDayT(o.day),late=sd&&t&&t>sd.t+1;
 
+  var s0=String(o.subject||''),mk=s0.indexOf('✅')===0?2:s0.indexOf('🔎')===0?1:0;if(mk){g=false;return{o:o,k:k,mk:mk,lab:mk===2?'⭐ แนะนำ: อ่านเลขจากตรา/หนังสือ แล้วเทียบทะเบียนให้แล้ว ดูภาพให้ตรงก่อนกด':'🔎 น่าจะใช่ แต่มีจุดต่าง (ดูวงเล็บ) ดูภาพก่อนกด',late:false,g:false}}
   var lab=g?'⚠ ชื่อเรื่องสั้น/กว้าง ใช้เทียบไม่ได้ ดูวันที่กับผู้ส่งในภาพ':(o.pct>=85?'ชื่อเรื่องคล้ายกันมาก':o.pct>=60?'ชื่อเรื่องคล้ายบางส่วน':'คล้ายน้อย')+(o.code?' · ตัวเลขบางส่วนคล้ายเลขในภาพ (ระบบอ่านลายมือ อาจผิด)':'');
   return{o:o,k:k,lab:lab,late:late,g:g}})}
 function rvShow(){var R=S.rv,l=R.l;if(!l.length){$('main').innerHTML='<button class="btn gray" onclick="go(\'home\')">‹ กลับ</button><div class="card" style="margin-top:10px">✅ ไม่มีไฟล์ที่ต้องตรวจทีละไฟล์แล้ว</div>'+rvNsCard();return}
@@ -341,9 +342,9 @@ function rvShow(){var R=S.rv,l=R.l;if(!l.length){$('main').innerHTML='<button cl
   '<div class="card" style="padding:10px">'+
   (d?'<div style="background:#eef9ee;padding:10px;border-radius:10px;margin-bottom:8px">'+(d==='ไม่ใช่'?'✖ ตอบแล้ว: ไม่ใช่หนังสือรับ-ส่ง':'✅ ผูกกับ '+esc(d)+' แล้ว')+' <button class="btn gray" style="padding:5px 10px;margin-left:6px" onclick="rvUndo()">ย้อนแก้</button></div>':
   '<div class="muted" style="margin-bottom:4px">ดูภาพด้านบน แล้วแตะเรื่องที่ตรง (เทียบ ที่/วันที่/จาก)</div>'+(x.opts.length?rvRank(x).map(function(r){var o=r.o;
-    return'<button class="btn full" style="text-align:left;margin:5px 0;padding:8px 10px;background:#fff;color:#333;border:2px solid #f3b6cc" onclick="rvPick('+r.k+')"><b>'+esc(o.no)+'</b> '+esc(o.subject)+
+    return'<button class="btn full" style="text-align:left;margin:5px 0;padding:8px 10px;background:#fff;color:#333;border:'+(r.mk===2?'3px solid #2e9d5b':r.mk===1?'3px solid #e09a2b':'2px solid #f3b6cc')+'" onclick="rvPick('+r.k+')"><b>'+esc(o.no)+'</b> '+esc(o.subject)+
     '<div class="muted" style="font-size:13px">'+[o.ref?'ที่ '+esc(o.ref):'',o.day?'รับ '+esc(o.day):'',o.who?'จาก '+esc(o.who):''].filter(String).join(' · ')+'</div>'+
-    '<div style="font-size:13px;color:'+(r.g?'#b26a00':'#888')+'">'+r.lab+'</div></button>'}).join(''):'<div class="muted">ระบบหาเรื่องที่ใกล้เคียงไม่เจอ</div>')+
+    '<div style="font-size:13px;color:'+(r.mk===2?'#2e7d4f':r.mk===1||r.g?'#b26a00':'#888')+(r.mk?';font-weight:600':'')+'">'+r.lab+'</div></button>'}).join(''):'<div class="muted">ระบบหาเรื่องที่ใกล้เคียงไม่เจอ</div>')+
   '<div class="row" style="gap:6px;margin-top:8px"><input id="rvno" placeholder="หรือพิมพ์เลข เช่น วท 123/69" style="flex:1"><button class="btn" style="flex:none" onclick="rvPick(-1)">ผูก</button></div>'+
   '<button class="btn full gray" style="margin-top:8px" onclick="rvPick(-2)">✖ ไม่ใช่หนังสือรับ-ส่ง</button>')+
   '<div class="row" style="gap:6px;margin-top:10px"><button class="btn gray" style="flex:1" onclick="S.rv.i--;rvShow()" '+(R.i?'':'disabled')+'>‹ ย้อน</button><button class="btn gray" style="flex:1" onclick="S.rv.i++;rvShow()" '+(R.i<l.length-1?'':'disabled')+'>ข้าม ›</button></div></div>'+rvNsCard();
