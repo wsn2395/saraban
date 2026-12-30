@@ -136,7 +136,7 @@ function samsungBox_(file){var o=document.createElement('div');o.style.cssText='
     '<p class="muted" style="font-size:13px">เปิดใน Chrome ครั้งแรกต้องเข้าระบบอีกรอบ แนะนำติดตั้งแอปจาก Chrome (ปุ่ม 📲) จะได้ใช้ Chrome ทุกครั้ง</p></div>';
   document.body.appendChild(o);var b=o.querySelectorAll('button');b[0].onclick=function(){o.remove();fileGo(file,'dl')};b[1].onclick=function(){o.remove()}}
 // iPhone (ทดสอบเครื่องพี่ 30 ธ.ค. 69): แชร์ PDF อย่างเดียว ไม่มี LINE ให้เลือก; ใส่ title ด้วยแล้วมี LINE → ใส่เลข+เรื่องเป็น title
-function shareData_(sf){var d={files:[sf]};if(IOS_){var o=S.rec&&S.rec.rec;d.title=o&&o._no?(o._no+' '+String(o['เรื่อง']||'')).slice(0,120):sf.name.replace(/\.pdf$/i,'')}return d}
+function shareData_(sf){var d={files:[sf]};if(IOS_){var o=S.rec&&S.rec.rec;var sj=String(o&&o['เรื่อง']||'');if(sj.length>60){sj=sj.slice(0,60);var sp=sj.lastIndexOf(' ');if(sp>30)sj=sj.slice(0,sp);sj+='…'}d.title=o&&o._no?(o._no+' '+sj):sf.name.replace(/\.pdf$/i,'')}return d}
 function fileGo(file,mode,btn){var name=file.name;
   if(mode==='share'&&SAMSUNG_&&/pdf/i.test(file.type||file.name))return samsungBox_(file);
   if(mode==='view')return fileOverlay_(file);
