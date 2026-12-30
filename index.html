@@ -136,7 +136,10 @@ function samsungBox_(file){var o=document.createElement('div');o.style.cssText='
     '<p class="muted" style="font-size:13px">เปิดใน Chrome ครั้งแรกต้องเข้าระบบอีกรอบ แนะนำติดตั้งแอปจาก Chrome (ปุ่ม 📲) จะได้ใช้ Chrome ทุกครั้ง</p></div>';
   document.body.appendChild(o);var b=o.querySelectorAll('button');b[0].onclick=function(){o.remove();fileGo(file,'dl')};b[1].onclick=function(){o.remove()}}
 // iPhone (ทดสอบเครื่องพี่ 30 ธ.ค. 69): แชร์ PDF อย่างเดียว ไม่มี LINE ให้เลือก; ใส่ title ด้วยแล้วมี LINE → ใส่เลข+เรื่องเป็น title
-function shareData_(sf){var d={files:[sf]};if(IOS_){var o=S.rec&&S.rec.rec;var sj=String(o&&o['เรื่อง']||'');if(sj.length>60){sj=sj.slice(0,60);var sp=sj.lastIndexOf(' ');if(sp>30)sj=sj.slice(0,sp);sj+='…'}d.title=o&&o._no?(o._no+' '+sj):sf.name.replace(/\.pdf$/i,'')}return d}
+// พี่สั่ง (30 ธ.ค. 69): ข้อความนำหน้า = "ขอส่งสำเนาหนังสือ ที่ <เลขที่หนังสือ> เรื่อง <เรื่อง>" ไม่มีเลขที่ใช้เลข วท/อวท, ช่องว่างตัดคำนำหน้าทิ้ง
+function sendLine_(o){var t=String(o['เลขที่หนังสือ']||'').trim(),n=t?(/^ที่/.test(t)?t:'ที่ '+t):String(o._no||'').trim(),sj=String(o['เรื่อง']||'').replace(/\s+/g,' ').trim();
+  if(sj.length>150)sj=sj.slice(0,148)+'…';return ['ขอส่งสำเนาหนังสือ',n,sj?'เรื่อง '+sj:''].filter(Boolean).join(' ')}
+function shareData_(sf){var d={files:[sf]};if(IOS_){var o=S.rec&&S.rec.rec;d.title=o?sendLine_(o):sf.name.replace(/\.pdf$/i,'')}return d}
 function fileGo(file,mode,btn){var name=file.name;
   if(mode==='share'&&SAMSUNG_&&/pdf/i.test(file.type||file.name))return samsungBox_(file);
   if(mode==='view')return fileOverlay_(file);
@@ -345,8 +348,7 @@ function doSearch(){S.search.q=$('sq').value;$('sr').innerHTML='<div class="cent
 /* ---------- รายละเอียด ---------- */
 // ส่งเข้า LINE: ข้อความ + ลิงก์เปิดเรื่องในแอป (ลิงก์มีแค่รหัสเรื่อง ไม่มีชื่อเรื่อง/token; เปิดแล้วต้องเข้าระบบ หลังบ้านตรวจสิทธิ์)
 function lineShare_(o){var url='https://wsn2395.github.io/saraban/?openExternalBrowser=1&r='+encodeURIComponent(o._key);
-  var sj=String(o['เรื่อง']||'');if(sj.length>120)sj=sj.slice(0,118)+'…';
-  var t=(o._kind==='in'?'📥 ':'📤 ')+o._no+'\n'+sj+'\n\nเปิดดูเรื่องและไฟล์ในแอป (ต้องเข้าระบบ):\n'+url;
+  var t=sendLine_(o)+'\n\nเปิดดูเรื่องและไฟล์ในแอป (ต้องเข้าระบบ):\n'+url;
   return 'https://line.me/R/share?text='+encodeURIComponent(t)}
 function openRec(key){var v=nv();load();S.fcs={};S.fcr={};run('getRecord',S.token,key).then(function(d){if(v!==S.v)return;
   var o=d.rec,inn=o._kind==='in',files=d.files||(d.fileId?[d.fileId]:[]),k=esc(o._key),keys=inn?['วันที่รับ','เลขรับต้นทาง','เลขที่หนังสือ','เลขอื่น','ลงวันที่','จาก','ความเร่งด่วน','มอบให้','สถานะ','กำหนดเสร็จ','อ้างถึง','หมายเหตุ','ผู้บันทึก']:
