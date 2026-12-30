@@ -118,7 +118,7 @@ var API='https://script.google.com/macros/s/AKfycbzAUkefoQtT8eduXIiFvbpYWXO9YpyE
 function shareFile_(f){var ext=((f.name||'').match(/\.([a-z0-9]{2,4})$/i)||[,'pdf'])[1].toLowerCase();
   var mt={pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png'}[ext]||f.type||'application/pdf';
   var nm=(f.name||'').replace(/\.[^.]*$/,'').replace(/วท/g,'WT').replace(/อWT/g,'OWT').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'')||'scan';
-  if(IOS_)return new File([f],f.name||('scan.'+ext),{type:mt}); // iPhone รับชื่อไทยได้ ใช้ชื่อตามแบบที่พี่กำหนด
+  if(!S.shareSafe)return new File([f],f.name||('scan.'+ext),{type:mt}); // ใช้ชื่อไทยตามแบบที่พี่กำหนด (ส่งไม่ผ่านค่อยลองชื่ออังกฤษ)
   return new File([f],'saraban-'+nm+'.'+ext,{type:mt})}
 var IOS_=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 // ดูไฟล์ในแอป (ไม่เปิดหน้า blob: เพราะ iPhone แชร์ต่อจากหน้านั้นจะมีลิงก์ blob ติดไปใน LINE)
@@ -137,7 +137,7 @@ function samsungBox_(file){var o=document.createElement('div');o.style.cssText='
   document.body.appendChild(o);var b=o.querySelectorAll('button');b[0].onclick=function(){o.remove();fileGo(file,'dl')};b[1].onclick=function(){o.remove()}}
 // iPhone (ทดสอบเครื่องพี่ 30 ธ.ค. 69): แชร์ PDF อย่างเดียว ไม่มี LINE ให้เลือก; ใส่ title ด้วยแล้วมี LINE → ใส่เลข+เรื่องเป็น title
 // พี่สั่ง (30 ธ.ค. 69): ข้อความนำหน้า = "ขอส่งสำเนาหนังสือ ที่ <เลขที่หนังสือ> เรื่อง <เรื่อง>" ไม่มีเลขที่ใช้เลข วท/อวท, ช่องว่างตัดคำนำหน้าทิ้ง
-function sendLine_(o){var t=String(o['เลขที่หนังสือ']||'').trim(),n=t?(/^ที่/.test(t)?t:'ที่ '+t):String(o._no||'').trim(),sj=String(o['เรื่อง']||'').replace(/\s+/g,' ').trim();
+function sendLine_(o){var t=String(o['เลขที่หนังสือ']||'').trim(),no=String(o._no||'').trim(),yy=String(o['ปี']||'').slice(-2),n=t?(/^ที่/.test(t)?t:'ที่ '+t):(no&&!/\//.test(no)&&yy?no+'/'+yy:no),sj=String(o['เรื่อง']||'').replace(/\s+/g,' ').trim();
   if(sj.length>150)sj=sj.slice(0,148)+'…';var dt=thFullDate_(o['ลงวันที่']);
   return ['ขอส่งสำเนาหนังสือ',n,dt?'ลงวันที่ '+dt:'',sj?'เรื่อง '+sj:''].filter(Boolean).join(' ')}
 // "18 ธ.ค. 2569" → "18 ธันวาคม 2569" (รูปแบบอื่นคงเดิม)
@@ -146,7 +146,7 @@ function thFullDate_(v){var t=String(v||'').replace(/\s+/g,' ').trim();if(!t)ret
   var m=t.match(/^(\d{1,2})\s*([ก-๙.]+?)\s*(\d{2,4})$/);if(!m)return t;
   var k=THM.map(function(x){return x.replace(/\./g,'')}).indexOf(m[2].replace(/\./g,''));if(k<0)k=F.indexOf(m[2]);if(k<0)return t;
   var y=m[3].length===2?'25'+m[3]:m[3];return (+m[1])+' '+F[k]+' '+y}
-function shareData_(sf){var d={files:[sf]};if(IOS_){var o=S.rec&&S.rec.rec;d.title=o?sendLine_(o):sf.name.replace(/\.pdf$/i,'')}return d}
+function shareData_(sf){var d={files:[sf]},o=S.rec&&S.rec.rec,t=o?sendLine_(o):sf.name.replace(/\.pdf$/i,'');if(IOS_)d.title=t;else if(!S.shareSafe)d.text=t;return d}
 function fileGo(file,mode,btn){var name=file.name;
   if(mode==='share'&&SAMSUNG_&&/pdf/i.test(file.type||file.name)){toastStick('กำลังเปิดเรื่องนี้ใน Chrome (เบราว์เซอร์ Samsung ส่ง PDF ไม่ได้) ถ้าไม่เปิด ให้กด ⬇️ ดาวน์โหลด แล้วแนบในแชต LINE');location.href=chromeUrl_();return}
   if(mode==='view')return fileOverlay_(file);
@@ -155,6 +155,7 @@ function fileGo(file,mode,btn){var name=file.name;
    if(navigator.canShare&&navigator.canShare({files:[sf]})){navigator.share(shareData_(sf)).catch(function(e){
       if(e&&e.name==='AbortError')return; // ผู้ใช้กดยกเลิกเอง
       var why=(e&&e.name||'')+' '+(e&&e.message||'');
+      if(!IOS_&&!S.shareSafe&&e&&/NotAllowed|TypeError|DataError/.test(e.name)){S.shareSafe=1;if(btn)btn.textContent='💬 แตะอีกครั้งเพื่อส่ง';return} // Android: ลองใหม่แบบชื่ออังกฤษ ไม่แนบข้อความ
       if(e&&e.name==='NotAllowedError'&&btn&&!btn._again){btn._again=1;btn.textContent='💬 แตะอีกครั้งเพื่อส่ง';return}
       if(IOS_){toastStick('ส่งไฟล์ไม่ได้ ('+why.trim().slice(0,80)+') ลองแตะ 📄 PDF อีกครั้ง');return}
       toastStick('ส่งไฟล์ตรงไม่ได้ ('+why.trim().slice(0,80)+' · '+navigator.userAgent.replace(/^.*?\(/,'').slice(0,60)+') ดาวน์โหลดให้แทน แนะนำใช้ปุ่ม 💬 ส่งเข้า LINE');fileGo(file,'dl')});return;}}
