@@ -114,12 +114,19 @@ var THM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.�
 
 // เปิดจาก GitHub Pages: เรียกหลังบ้านผ่านลิงก์ /exec | เปิดจาก Apps Script โดยตรง: ใช้ google.script.run
 var API='https://script.google.com/macros/s/AKfycbzAUkefoQtT8eduXIiFvbpYWXO9YpyE4pXtilw_ZFsJx4JTBsuP8YFIjRhTh0VRdftx8Q/exec';
+// Android บางเครื่องปฏิเสธการแชร์ไฟล์ชื่อภาษาไทย/ชนิดไฟล์ว่าง → ส่งต่อด้วยชื่ออังกฤษ+ตัวเลข และระบุชนิดให้ชัด
+function shareFile_(f){var ext=((f.name||'').match(/\.([a-z0-9]{2,4})$/i)||[,'pdf'])[1].toLowerCase();
+  var mt={pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png'}[ext]||f.type||'application/pdf';
+  var nm=(f.name||'').replace(/\.[^.]*$/,'').replace(/วท/g,'WT').replace(/อWT/g,'OWT').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'')||'scan';
+  return new File([f],'saraban-'+nm+'.'+ext,{type:mt})}
 function fileGo(file,mode,btn){var name=file.name;
   if(mode==='view'){var w=window.open(URL.createObjectURL(file),'_blank');if(w)return;}
-  if(mode==='share'&&navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:name}).catch(function(e){
+  if(mode==='share'){var sf=shareFile_(file);
+   if(navigator.canShare&&navigator.canShare({files:[sf]})){navigator.share({files:[sf]}).catch(function(e){
       if(e&&e.name==='AbortError')return; // ผู้ใช้กดยกเลิกเอง
+      var why=(e&&e.name||'')+' '+(e&&e.message||'');
       if(e&&e.name==='NotAllowedError'&&btn&&!btn._again){btn._again=1;btn.textContent='📤 แตะอีกครั้งเพื่อส่งต่อ';return}
-      toast('ส่งต่อตรงไม่ได้ ดาวน์โหลดไฟล์ให้แทน แล้วแนบไฟล์ใน LINE ได้');fileGo(file,'dl')});return;}
+      toast('ส่งต่อตรงไม่ได้ ('+why.trim().slice(0,60)+') ดาวน์โหลดให้แทน แล้วแนบไฟล์ใน LINE ได้',6000);fileGo(file,'dl')});return;}}
   if(mode==='share')toast('เครื่องนี้ส่งต่อตรงไม่ได้ ดาวน์โหลดให้แทน แล้วแนบไฟล์ใน LINE ได้');
   var a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();
   setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000);}
@@ -145,7 +152,7 @@ function cget(k){try{var v=JSON.parse(localStorage.getItem('sb_c_'+k)||'null');r
 function cset(k,d){try{localStorage.setItem('sb_c_'+k,JSON.stringify({u:S.user&&S.user.name,d:d}));}catch(e){}}
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function toast(m){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none'},2800)}
+function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none'},ms||2800)}
 function err(e){toast('⚠️ '+(e.message||e))}
 function load(){$('main').innerHTML='<div class="center muted">กำลังโหลด…</div>'}
 function seeAll(){return S.user&&(S.user.all||S.user.role==='ธุรการ'||S.user.role==='ผู้ดูแลระบบ'||S.user.role==='ผู้บริหาร')}
@@ -248,12 +255,53 @@ function renderHome(h){
       if(x.done.length)return'<div style="margin:4px 0">✅ '+(k==='in'?'รับ':'ส่ง')+': เผื่อไว้แล้ว '+esc(x.done[0])+'–'+esc(x.done[x.done.length-1].split(' ').pop())+'</div>';
       return'<div class="row" style="align-items:center;gap:6px;margin:6px 0;flex-wrap:wrap"><span>วันนี้เผื่อเลข '+pf+'</span><input id="sp_'+k+'" inputmode="numeric" style="max-width:90px" value="'+x.suggest+'" oninput="spRange(\''+k+'\','+x.n+')"><span id="spr_'+k+'">ถึง '+(x.suggest+x.n-1)+'</span><span>ถูกต้องไหม</span><button class="btn" style="padding:7px 12px" onclick="spOk(\''+k+'\',this)">✅ ยืนยัน</button></div>'}).join('')+
     '<div class="muted">ถ้าเลขไม่ตรงกับบนตราปั๊ม แก้เลขแรกให้ตรงก่อนกดยืนยัน (เลขแรก = ต่อจากเลขสุดท้ายที่เขียนบนตราวันนี้)</div></div>':'';
+  var rq=rqCard(h.reqs)+(h.review?'<div class="card" style="background:#fff4e5;cursor:pointer" onclick="showReview()"><h3>🔎 ตรวจคู่ไฟล์สแกนเก่า '+h.review+' ไฟล์</h3><div class="muted">ไฟล์เก่าที่ระบบจับคู่ไม่ชัด แตะเพื่อดูไฟล์แล้วเลือกเรื่องที่ใช่</div></div>':'');
   var vw=!seeAll()?'<div class="muted" style="margin-bottom:8px">👤 แสดงเฉพาะเรื่องที่เกี่ยวกับคุณ</div>':'<div class="grid"><div class="stat" onclick="quick(\'\',\'\')"><b>📂</b>ดูทั้งหมด</div><div class="stat" onclick="quick(\'\',\'\',1)"><b>👤</b>งานที่เกี่ยวกับฉัน</div></div>';
-  $('main').innerHTML='<div class="muted" style="margin-bottom:8px">สวัสดี '+esc(S.user.full||S.user.name)+' ('+esc(S.user.role)+')</div>'+nm+sp+vw+g+fw+
+  $('main').innerHTML='<div class="muted" style="margin-bottom:8px">สวัสดี '+esc(S.user.full||S.user.name)+' ('+esc(S.user.role)+')</div>'+nm+sp+rq+vw+g+fw+
     '<div class="cols"><div><div class="card"><h3>📌 เรื่องที่อยู่กับฉัน</h3>'+list(h.mine,'ไม่มีเรื่องค้างที่คุณ')+'</div>'+
     (h.late?'<div class="card"><h3>⏰ เกินกำหนด</h3>'+list(h.lateList)+'</div>':'')+'</div><div>'+at+'<div class="card"><h3>📚 หนังสือล่าสุด</h3><div id="recent" class="muted">กำลังโหลด…</div></div></div></div>';
   run('search',S.token,{q:'',kind:'',state:'',mine:false}).then(function(r){var e=$('recent');if(e){e.className='';e.innerHTML=list(r.items.slice(0,10),'ยังไม่มี')+'<div class="item" onclick="quick(\'\',\'\')" style="text-align:center;color:#c2386b">ดูทั้งหมด '+r.total.toLocaleString()+' เรื่อง ›</div>'}}).catch(function(){});
 }
+/* ---------- ตรวจคู่สแกนเก่า (ผู้ดูแลระบบ) พี่สั่ง 30 ธ.ค. 69 ---------- */
+function showReview(){nv();load();run('reviewList',S.token).then(function(l){S.rv={l:l,i:0,done:{}};rvShow()}).catch(err)}
+function rvShow(){var R=S.rv,l=R.l;if(!l.length){$('main').innerHTML='<button class="btn gray" onclick="go(\'home\')">‹ กลับ</button><div class="card" style="margin-top:10px">✅ ไม่มีไฟล์รอตรวจแล้ว</div>';return}
+  if(R.i>=l.length)R.i=l.length-1;if(R.i<0)R.i=0;var x=l[R.i],d=R.done[x.row];
+  var left=l.filter(function(y){return!R.done[y.row]}).length;
+  var h='<div class="row" style="align-items:center;gap:8px;flex-wrap:wrap"><button class="btn gray" onclick="go(\'home\')">‹ หน้าแรก</button><b>🔎 ตรวจคู่ไฟล์สแกนเก่า</b><span class="muted">ไฟล์ที่ '+(R.i+1)+'/'+l.length+' · เหลือ '+left+'</span></div>'+
+  '<div class="split" style="margin-top:10px"><div class="card" id="rvprev"><div class="muted center">กำลังโหลดไฟล์…</div></div><div><div class="card"><div class="muted">📁 '+esc(x.folder)+'</div><h3 style="margin:4px 0 10px">'+esc(x.name)+'</h3>'+
+  (d?'<div style="background:#eef9ee;padding:10px;border-radius:10px;margin-bottom:8px">'+(d==='ไม่ใช่'?'✖ ตอบแล้ว: ไม่ใช่สักเรื่อง':'✅ ผูกกับ '+esc(d)+' แล้ว')+' <button class="btn gray" style="padding:5px 10px;margin-left:6px" onclick="rvUndo()">ย้อนแก้</button></div>':
+  '<div class="muted" style="margin-bottom:6px">ไฟล์นี้คือเรื่องไหน แตะเลือกได้เลย</div>'+(x.opts.length?x.opts.map(function(o,k){return'<button class="btn full" style="text-align:left;margin:6px 0;background:#fff;color:#333;border:2px solid #f3b6cc" onclick="rvPick('+k+')"><b>'+esc(o.no)+'</b> <span class="muted">ตรง '+o.pct+'%'+(o.code?' · เลขตรายางตรง':'')+'</span><br>'+esc(o.subject)+'</button>'}).join(''):'<div class="muted">ระบบหาเรื่องที่ใกล้เคียงไม่เจอ</div>')+
+  '<div class="row" style="gap:6px;margin-top:8px"><input id="rvno" placeholder="หรือพิมพ์เลข เช่น วท 123/69" style="flex:1"><button class="btn" onclick="rvPick(-1)">ผูก</button></div>'+
+  '<button class="btn full gray" style="margin-top:8px" onclick="rvPick(-2)">✖ ไม่ใช่สักเรื่อง</button>')+
+  '<div class="row" style="gap:6px;margin-top:10px"><button class="btn gray" style="flex:1" onclick="S.rv.i--;rvShow()" '+(R.i?'':'disabled')+'>‹ ย้อน</button><button class="btn gray" style="flex:1" onclick="S.rv.i++;rvShow()" '+(R.i<l.length-1?'':'disabled')+'>ข้าม ›</button></div></div></div></div>';
+  $('main').innerHTML=h;var v=S.v;
+  run('rawFile',S.token,x.id).then(function(f){var el=$('rvprev');if(!el||v!==S.v)return;return viewFile(fileFromB64(f),el)}).catch(function(e){var el=$('rvprev');if(el)el.innerHTML='<div class="muted">เปิดไฟล์ไม่ได้: '+esc(e.message||e)+'</div>'})}
+function rvNext(){var R=S.rv;for(var j=R.i+1;j<R.l.length;j++)if(!R.done[R.l[j].row]){R.i=j;return rvShow()}for(j=0;j<R.l.length;j++)if(!R.done[R.l[j].row]){R.i=j;return rvShow()}rvShow()}
+function rvPick(k){var R=S.rv,x=R.l[R.i],c=k===-2?'ไม่ใช่':k===-1?($('rvno').value||'').trim():x.opts[k].no;if(!c)return toast('พิมพ์เลขก่อน');toast('กำลังบันทึก…');
+  run('reviewPick',S.token,x.row,c).then(function(r){R.done[x.row]=r.st==='ข้าม'?'ไม่ใช่':r.no;toast(r.st==='ข้าม'?'บันทึกแล้ว: ไม่ใช่สักเรื่อง':'ผูกกับ '+r.no+' แล้ว');rvNext()}).catch(err)}
+function rvUndo(){var R=S.rv,x=R.l[R.i];toast('กำลังย้อน…');run('reviewUndo',S.token,x.row).then(function(){delete R.done[x.row];toast('ย้อนแล้ว เลือกใหม่ได้');rvShow()}).catch(err)}
+/* ---------- จองเลข: เจ้าหน้าที่ขอ → ธุรการยืนยัน (พี่สั่ง 30 ธ.ค. 69) ---------- */
+function kname(k){return k==='in'?'วท (รับ)':'อวท (ส่ง)'}
+function rqCard(r){if(!r)return'';
+  if(isClerk()){var l=r.pending||[];if(!l.length)return'';var c={in:0,out:0};
+    return'<div class="card" style="background:#eef6ff"><h3>🔖 ขอจองเลข '+l.length+' รายการ</h3>'+l.map(function(x){var n=(r.next&&r.next[x.kind]||0)+(c[x.kind]++);
+      return'<div style="border-top:1px solid #dde;padding:8px 0"><div><b>'+esc(x.who)+'</b> ขอเลข '+kname(x.kind)+' <span class="muted">'+esc(x.at)+'</span></div><div>'+esc(x.subject)+'</div>'+
+      '<div class="row" style="align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap"><span>ให้เลข '+(x.kind==='in'?'วท':'อวท')+'</span><input id="rq_'+esc(x.id)+'" inputmode="numeric" style="max-width:90px" value="'+n+'"><span>ถูกต้องไหม</span>'+
+      '<button class="btn" style="padding:7px 12px" onclick="rqOk(\''+esc(x.id)+'\',this)">✅ ยืนยัน</button><button class="btn gray" style="padding:7px 12px" onclick="rqNo(\''+esc(x.id)+'\',this)">✖ ไม่ให้</button></div></div>'}).join('')+
+      '<div class="muted">ระบบเสนอเลขถัดไปให้ ถ้าบนตราปั๊มเขียนเลขนี้ไปแล้ว แก้เป็นเลขอื่นก่อนกดยืนยัน</div></div>'}
+  var m=r.mine||[];S.rqk=S.rqk||'out';
+  return'<div class="card"><h3>🔖 จองเลขหนังสือ</h3><div class="chips">'+['out','in'].map(function(k){return'<button class="'+(S.rqk===k?'on':'')+'" onclick="rqKind(\''+k+'\',this)">'+kname(k)+'</button>'}).join('')+'</div>'+
+    '<div class="row" style="gap:6px;margin-top:6px"><input id="rq_subj" placeholder="เรื่องสั้น ๆ เช่น ขออนุมัติใช้คอนกรีต งาน..." style="flex:1"><button class="btn" onclick="rqSend(this)">ขอจองเลข</button></div>'+
+    '<div class="muted" style="margin-top:4px">ธุรการกดยืนยันแล้ว เลขจะขึ้นตรงนี้</div>'+
+    m.map(function(x){var st=x.st==='ได้เลข'?'✅ ได้เลข <b>'+esc(x.no)+'</b>':x.st==='รอยืนยัน'?'⏳ รอธุรการยืนยัน':'✖ ยกเลิกแล้ว';
+      return'<div class="item" style="cursor:default">'+st+' · '+esc(x.subject)+(x.st!=='ยกเลิก'?' <a href="javascript:void 0" style="float:right;color:#c2386b" onclick="rqNo(\''+esc(x.id)+'\',this)">ยกเลิก</a>':'')+'</div>'}).join('')+'</div>'}
+function rqKind(k,b){S.rqk=k;b.parentNode.querySelectorAll('button').forEach(function(x){x.className=''});b.className='on'}
+function rqSend(b){var v=($('rq_subj').value||'').trim();if(!v)return toast('ใส่เรื่องสั้น ๆ ก่อน');b.disabled=true;
+  run('reqNo',S.token,S.rqk||'out',v).then(function(){toast('ส่งคำขอแล้ว รอธุรการยืนยัน');go('home')}).catch(function(e){b.disabled=false;err(e)})}
+function rqOk(id,b){var v=$('rq_'+id).value;if(!v)return toast('ใส่เลขก่อน');b.disabled=true;toast('กำลังออกเลข…');
+  run('reqConfirm',S.token,id,v).then(function(r){toast('ให้เลข '+r.no+' แล้ว');go('home')}).catch(function(e){b.disabled=false;err(e)})}
+function rqNo(id,b){if(!confirm('ยกเลิกการจองนี้?'))return;b.style.pointerEvents='none';
+  run('reqCancel',S.token,id).then(function(){toast('ยกเลิกแล้ว');go('home')}).catch(function(e){b.style.pointerEvents='';err(e)})}
 function spRange(k,n){var v=parseInt($('sp_'+k).value,10);$('spr_'+k).textContent=v?'ถึง '+(v+n-1):''}
 function spOk(k,b){var v=$('sp_'+k).value;if(!v)return toast('ใส่เลขก่อน');b.disabled=true;toast('กำลังบันทึกเลขเผื่อ…');
   run('spareConfirm',S.token,k,v).then(function(r){toast('เผื่อเลข '+r[0]+'–'+r[r.length-1].split(' ').pop()+' แล้ว');go('home')}).catch(function(e){b.disabled=false;toast(e.message||e)})}
@@ -378,7 +426,7 @@ function showForm(kind,pre,fileId){
   run('spareList',S.token,kind).then(function(r){var b=$('spareBox');if(!b||!r)return;var l=r.spares||r||[];
     var h='<div class="card" style="background:#eef6ff;margin:8px 0"><label>🔢 เลขบนตราปั๊ม <span class="muted">ระบบเติมเลขถัดไปให้ ถ้าเขียนบนกระดาษเป็นเลขอื่นให้แก้ให้ตรงกระดาษ</span></label><div class="row" style="align-items:center;gap:6px"><b>'+esc(r.prefix||(kind==='in'?'วท':'อวท'))+'</b><input id="f_seq" inputmode="numeric" style="max-width:120px" value="'+((pre&&pre._seq)||r.next||'')+'">'+((pre&&pre._seq)?'<span class="muted">อ่านจากชื่อไฟล์/ตรา</span>':'')+'</div></div>';
     if(!l.length){b.innerHTML=r.next?h:'';return}
-    b.innerHTML=h+'<div class="card" style="background:#fffbea;margin:8px 0"><label>📎 หนังสือย้อนวันที่? ใช้เลขเผื่อ/เลขที่ข้ามไว้</label><select id="f_spare"><option value="">ไม่ใช้ ออกเลขใหม่ตามปกติ</option>'+l.map(function(x){return'<option value="'+esc(x.key||('seq:'+x.seq))+'">'+esc(x.no)+(x.day?' (เลขเผื่อของ '+esc(x.day)+')':' (เลขว่างที่ข้ามไว้)')+'</option>'}).join('')+'</select></div>'}).catch(function(){});
+    b.innerHTML=h+'<div class="card" style="background:#fffbea;margin:8px 0"><label>📎 ใช้เลขที่จองไว้ / เลขเผื่อ (หนังสือย้อนวันที่)</label><select id="f_spare"><option value="">ไม่ใช้ ออกเลขใหม่ตามปกติ</option>'+l.map(function(x){return'<option value="'+esc(x.key||('seq:'+x.seq))+'">'+esc(x.no)+(x.res!=null?' (จองโดย '+esc(x.res)+': '+esc(String(x.subject||'').slice(0,40))+')':x.day?' (เลขเผื่อของ '+esc(x.day)+')':' (เลขว่างที่ข้ามไว้)')+'</option>'}).join('')+'</select></div>'}).catch(function(){});
   if(fileId){run('preview',S.token,fileId).then(function(src){if(!$('qprev')||$('qprev')._full)return;$('qprev').innerHTML=src?'<img class="prev" src="'+src+'"><div class="muted center">กำลังโหลดหน้าอื่น…</div>':'<div class="muted">กำลังโหลดไฟล์…</div>'});
     run('rawFile',S.token,fileId).then(function(f){var el=$('qprev');if(!el)return;el._full=1;return viewFile(fileFromB64(f),el)}).catch(function(){})}
 }
