@@ -347,7 +347,7 @@ function showForm(kind,pre,fileId){
   else h+=fm+tx;
   $('main').innerHTML=h;
   run('spareList',S.token,kind).then(function(r){var b=$('spareBox');if(!b||!r)return;var l=r.spares||r||[];
-    var h='<div class="card" style="background:#eef6ff;margin:8px 0"><label>🔢 เลขบนตราปั๊ม <span class="muted">ระบบเติมเลขถัดไปให้ ถ้าเขียนบนกระดาษเป็นเลขอื่นให้แก้ให้ตรงกระดาษ</span></label><div class="row" style="align-items:center;gap:6px"><b>'+esc(r.prefix||(kind==='in'?'วท':'อวท'))+'</b><input id="f_seq" inputmode="numeric" style="max-width:120px" value="'+(r.next||'')+'"></div></div>';
+    var h='<div class="card" style="background:#eef6ff;margin:8px 0"><label>🔢 เลขบนตราปั๊ม <span class="muted">ระบบเติมเลขถัดไปให้ ถ้าเขียนบนกระดาษเป็นเลขอื่นให้แก้ให้ตรงกระดาษ</span></label><div class="row" style="align-items:center;gap:6px"><b>'+esc(r.prefix||(kind==='in'?'วท':'อวท'))+'</b><input id="f_seq" inputmode="numeric" style="max-width:120px" value="'+((pre&&pre._seq)||r.next||'')+'">'+((pre&&pre._seq)?'<span class="muted">อ่านจากชื่อไฟล์/ตรา</span>':'')+'</div></div>';
     if(!l.length){b.innerHTML=r.next?h:'';return}
     b.innerHTML=h+'<div class="card" style="background:#fffbea;margin:8px 0"><label>📎 หนังสือย้อนวันที่? ใช้เลขเผื่อ</label><select id="f_spare"><option value="">ไม่ใช้ ออกเลขใหม่ตามปกติ</option>'+l.map(function(x){return'<option value="'+esc(x.key)+'">'+esc(x.no)+' (เลขเผื่อของ '+esc(x.day)+')</option>'}).join('')+'</select></div>'}).catch(function(){});
   if(fileId)run('preview',S.token,fileId).then(function(src){if(!$('qprev'))return;$('qprev').innerHTML=src?'<img class="prev" src="'+src+'">':'<div class="muted">ยังแสดงภาพไม่ได้ (ไฟล์เพิ่งเข้า ลองใหม่ภายหลัง)</div>'});
@@ -457,7 +457,7 @@ function attachQ(i,target){var x=S.queue[i];if(!target)return toast('ใส่�
 function openQ(i){var x=S.queue[i];
   S.pre=x.kind==='in'?{'เลขอื่น':x.other||'','เลขที่หนังสือ':x.docNo,'ลงวันที่':x.docDate,'จาก':x.from,'เรื่อง':x.subject,_text:x.text}:
     {'เลขอื่น':x.other||'','เลขที่หนังสือ':x.docNo,'ลงวันที่':x.docDate,'ถึง':x.to,'เรื่อง':x.subject,_text:x.text};
-  showForm(x.kind,S.pre,x.fileId);}
+  S.pre._seq=x.seq||'';showForm(x.kind,S.pre,x.fileId);}
 function swapQ(i){var x=S.queue[i];x.kind=x.kind==='in'?'out':'in';renderQ()}
 function discardQ(i){var x=S.queue[i];if(!confirm('ไม่ลงทะเบียนไฟล์นี้?'))return;
   run('queueDiscard',S.token,x.fileId).then(function(){toast('นำออกจากคิวแล้ว');showQueue()}).catch(err)}
