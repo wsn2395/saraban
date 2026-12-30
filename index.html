@@ -220,7 +220,7 @@ function go(tab){S.tab=tab;nv();[].forEach.call(document.querySelectorAll('nav b
 
 /* ---------- หน้าแรก ---------- */
 function list(items,empty){if(!items.length)return'<div class="muted">'+(empty||'ไม่มี')+'</div>';
-  return items.map(function(o){return'<div class="item" onclick="openRec(\''+esc(o.key)+'\')"><span class="no">'+esc(o.no)+'</span> <span class="muted">'+esc(o.date)+(o.other?' · '+esc(o.other):'')+'</span><div class="sub">'+esc(o.subject)+'</div>'+
+  return items.map(function(o){return'<div class="item" onclick="openRec(\''+esc(o.key)+'\')"><span class="no">'+esc(o.no)+(o.year&&(String(o.key).charAt(0)==='o'||String(o.year)!==String(new Date().getFullYear()+543))?'/'+String(o.year).slice(-2):'')+'</span> <span class="muted">'+esc(o.date)+(o.other?' · '+esc(o.other):'')+'</span><div class="sub">'+esc(o.subject)+'</div>'+
     '<div class="muted">'+(o.kind==='in'?'จาก ':'ถึง ')+esc(o.kind==='in'?o.from:o.to)+' · 📌 '+esc(o.at||'-')+(o.cc?' · 📑 สำเนา '+esc(o.cc):'')+'</div>'+
     '<div>'+(o.file?'<span class="tag">📎 มีไฟล์</span>':'')+(o.noScan?'<span class="tag late">📷 รอสแกน</span>':'')+(o.why?'<span class="tag late">⚠ '+esc(o.why)+(o.days?' · '+o.days+' วัน':'')+'</span>':'')+(o.late?'<span class="tag late">เกินกำหนด '+esc(o.due)+'</span>':'')+(o.urgent&&o.urgent!=='ปกติ'?'<span class="tag urg">'+esc(o.urgent)+'</span>':'')+
     '<span class="tag'+(/เสร็จ|ส่งแล้ว|เวียน/.test(o.status)?' done':'')+'">'+esc(o.status)+'</span></div></div>'}).join('')}
