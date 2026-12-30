@@ -236,7 +236,7 @@ function renderHome(h){
     (isClerk()&&h.noScan!=null?'<div class="stat red" onclick="quick(\'\',\'noscan\')"><b>'+h.noScan+'</b>📷 รอสแกน</div><div class="stat org" onclick="quick(\'out\',\'waitback\')"><b>'+h.waitBack+'</b>รอเรื่องกลับ</div><div class="stat org" onclick="quick(\'out\',\'waitcopy\')"><b>'+h.waitCopy+'</b>รอสำเนาฉบับลงนาม</div>':'')+'</div>';
   var fw=(isClerk()&&h.follow&&h.follow.length)?'<div class="card warnbox"><h3>⚠ ต้องตามต่อ '+h.follow.length+' เรื่อง</h3><div class="muted" style="margin-bottom:6px">เรื่องที่ตกหล่นขั้นตอน กดเข้าไปทำขั้นที่ขาดได้เลย</div>'+list(h.follow.slice(0,15))+(h.follow.length>15?'<div class="muted center">และอีก '+(h.follow.length-15)+' เรื่อง</div>':'')+'</div>':'';
   var at='<div class="card"><h3>📍 เรื่องค้างอยู่ที่ใคร</h3>'+(h.byAt.length?h.byAt.map(function(x){return'<div class="item" onclick="quickAt(\''+esc(x.at)+'\')">'+esc(x.at)+' <b style="float:right">'+x.n+'</b></div>'}).join(''):'<div class="muted">ไม่มีเรื่องค้าง</div>')+'</div>';
-  var nm=h.nums?'<div class="card"><h3>🔢 เลขทะเบียนปี '+h.nums.in.year+'</h3><div class="grid">'+['in','out'].map(function(k){var x=h.nums[k];return'<div class="stat" style="cursor:default"><div class="muted">'+(k==='in'?'รับ':'ส่ง')+' ถัดไป</div><b style="font-size:1.5em">'+esc(x.next)+'</b><div class="muted" style="font-size:.85em">ล่าสุด: '+(x.last?esc(x.last.slice(0,40)):'ยังไม่มี')+'</div>'+'</div>'}).join('')+'</div>'+'</div>':'';
+  var nm=h.nums?'<div class="card"><h3>🔢 เลขทะเบียนปี '+h.nums.in.year+'</h3><div class="grid">'+['in','out'].map(function(k){var x=h.nums[k];return'<div class="stat" style="cursor:default"><div class="muted">'+(k==='in'?'รับ':'ส่ง')+' ถัดไป</div><b style="font-size:1.5em">'+esc(x.next)+'</b><div class="muted" style="font-size:.85em">ล่าสุด: '+(x.last?esc(x.last.slice(0,40)):'ยังไม่มี')+(x.spares?' · เลขเผื่อว่าง '+x.spares:'')+'</div>'+'</div>'}).join('')+'</div>'+'</div>':'';
   var vw=!seeAll()?'<div class="muted" style="margin-bottom:8px">👤 แสดงเฉพาะเรื่องที่เกี่ยวกับคุณ</div>':'<div class="grid"><div class="stat" onclick="quick(\'\',\'\')"><b>📂</b>ดูทั้งหมด</div><div class="stat" onclick="quick(\'\',\'\',1)"><b>👤</b>งานที่เกี่ยวกับฉัน</div></div>';
   $('main').innerHTML='<div class="muted" style="margin-bottom:8px">สวัสดี '+esc(S.user.full||S.user.name)+' ('+esc(S.user.role)+')</div>'+nm+vw+g+fw+
     '<div class="cols"><div><div class="card"><h3>📌 เรื่องที่อยู่กับฉัน</h3>'+list(h.mine,'ไม่มีเรื่องค้างที่คุณ')+'</div>'+
@@ -341,14 +341,15 @@ function collect(kind,isEdit){var ks=kind==='in'?['วันที่รับ',
   var d={kind:kind};ks.forEach(function(k){var e=$('f_'+k);if(e)d[k]=e.value});return d;}
 function showForm(kind,pre,fileId){
   var h='<div class="chips">'+[['in','📥 หนังสือรับ'],['out','📤 หนังสือส่ง']].map(function(c){return'<button class="'+(kind===c[0]?'on':'')+'" onclick="showForm(\''+c[0]+'\','+(pre?'S.pre':'null')+','+(fileId?'\''+fileId+'\'':'null')+')">'+c[1]+'</button>'}).join('')+'</div>';
-  var fm='<div class="card">'+formHtml(kind,pre,false)+'<button class="btn full green" onclick="saveNew(\''+kind+'\','+(fileId?'\''+fileId+'\'':'null')+')">💾 บันทึก + ออกเลข'+(kind==='in'?'รับ':'ส่ง')+'</button></div>';
+  var fm='<div class="card">'+formHtml(kind,pre,false)+'<div id="spareBox"></div><button class="btn full green" onclick="saveNew(\''+kind+'\','+(fileId?'\''+fileId+'\'':'null')+')">💾 บันทึก + ออกเลข'+(kind==='in'?'รับ':'ส่ง')+'</button></div>';
   var tx=(pre&&pre._text)?'<div class="card"><h3>ข้อความที่ระบบอ่านได้</h3><pre>'+esc(pre._text)+'</pre></div>':'';
   if(fileId)h+='<div class="split"><div class="card" id="qprev"><div class="muted center">กำลังโหลดภาพหน้าแรก…</div></div><div>'+fm+tx+'</div></div>';
   else h+=fm+tx;
   $('main').innerHTML=h;
+  run('spareList',S.token,kind).then(function(l){var b=$('spareBox');if(!b||!l||!l.length)return;b.innerHTML='<div class="card" style="background:#fffbea;margin:8px 0"><label>📎 หนังสือย้อนวันที่? ใช้เลขเผื่อ</label><select id="f_spare"><option value="">ไม่ใช้ ออกเลขใหม่ตามปกติ</option>'+l.map(function(x){return'<option value="'+esc(x.key)+'">'+esc(x.no)+' (เลขเผื่อของ '+esc(x.day)+')</option>'}).join('')+'</select></div>'}).catch(function(){});
   if(fileId)run('preview',S.token,fileId).then(function(src){if(!$('qprev'))return;$('qprev').innerHTML=src?'<img class="prev" src="'+src+'">':'<div class="muted">ยังแสดงภาพไม่ได้ (ไฟล์เพิ่งเข้า ลองใหม่ภายหลัง)</div>'});
 }
-function saveNew(kind,fileId){var d=collect(kind,false);if(!d['เรื่อง'])return toast('กรุณากรอกเรื่อง');
+function saveNew(kind,fileId){var d=collect(kind,false);if($('f_spare')&&$('f_spare').value)d.spare=$('f_spare').value;if(!d['เรื่อง'])return toast('กรุณากรอกเรื่อง');
   run('createRecord',S.token,d,fileId||null).then(function(r){toast('บันทึกแล้ว เลข '+r.no);S.pre=null;
     if(fileId)go('queue');else openRec(r.key);}).catch(err)}
 function editRec(key){var v=nv();load();run('getRecord',S.token,key).then(function(d){if(v!==S.v)return;var o=d.rec;
