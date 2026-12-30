@@ -310,6 +310,7 @@ function rvShow(){var R=S.rv,l=R.l;if(!l.length){$('main').innerHTML='<button cl
   if(R.i>=l.length)R.i=l.length-1;if(R.i<0)R.i=0;var x=l[R.i],d=R.done[x.row],sd=rvScanDay(x.name);
   var left=l.filter(function(y){return!R.done[y.row]}).length;
   var h='<div class="row" style="align-items:center;gap:8px;flex-wrap:wrap"><button class="btn gray" style="flex:none" onclick="go(\'home\')">‹ หน้าแรก</button><b>🔎 ตรวจคู่ไฟล์สแกนเก่า</b><span class="muted">ไฟล์ที่ '+(R.i+1)+'/'+l.length+' · เหลือ '+left+'</span></div>'+
+  '<button class="btn full gray" style="margin-top:8px" onclick="rvDoneList()">✏️ แก้รายการที่ผูก/ตอบไปแล้ว</button>'+
   '<div class="card" style="margin-top:10px;padding:10px"><div class="muted">📁 '+esc(x.folder)+' · '+esc(x.name)+(sd?' · <b>สแกนวันที่ '+sd.d+' '+TH_MS[sd.m-1]+' '+sd.y+'</b>':'')+'</div>'+
   '<div class="pvbox" id="rvprev" style="margin-top:6px"><div class="muted center">กำลังโหลดภาพหนังสือ…</div></div></div>'+
   '<div class="card" style="padding:10px">'+
@@ -323,6 +324,11 @@ function rvShow(){var R=S.rv,l=R.l;if(!l.length){$('main').innerHTML='<button cl
   '<div class="row" style="gap:6px;margin-top:10px"><button class="btn gray" style="flex:1" onclick="S.rv.i--;rvShow()" '+(R.i?'':'disabled')+'>‹ ย้อน</button><button class="btn gray" style="flex:1" onclick="S.rv.i++;rvShow()" '+(R.i<l.length-1?'':'disabled')+'>ข้าม ›</button></div></div>';
   $('main').innerHTML=h;scrollTo(0,0);var v=S.v;
   run('rawFile',S.token,x.id).then(function(f){var el=$('rvprev');if(!el||v!==S.v)return;return viewFile(fileFromB64(f),el)}).catch(function(e){var el=$('rvprev');if(el)el.innerHTML='<div class="muted">เปิดไฟล์ไม่ได้: '+esc(e.message||e)+'</div>'})}
+function rvDoneList(){nv();load();run('reviewDone',S.token).then(function(l){S.rvd=l;
+  $('main').innerHTML='<button class="btn gray" onclick="showReview()">‹ กลับไปหน้าตรวจ</button><div class="card" style="margin-top:10px"><h3>✏️ รายการที่ตอบไปแล้ว ('+l.length+')</h3><div class="muted">กด "ย้อนแก้" เพื่อถอดออก แล้วไฟล์จะกลับไปให้เลือกใหม่</div>'+
+  (l.length?l.map(function(x,i){return'<div class="item"><b>'+esc(x.ans)+'</b><div class="muted">📁 '+esc(x.folder)+' · '+esc(x.name)+'</div><button class="btn gray" style="margin-top:6px" onclick="rvDoneUndo('+i+')">↩ ย้อนแก้</button></div>'}).join(''):'<div class="muted">ยังไม่มีรายการ</div>')+'</div>'}).catch(err)}
+function rvDoneUndo(i){var x=S.rvd[i];if(!confirm('ถอด '+x.name+' ออกจาก '+x.ans+' แล้วกลับไปเลือกใหม่?'))return;toast('กำลังย้อน…');
+  run('reviewUndo',S.token,x.row).then(function(){toast('ย้อนแล้ว เลือกใหม่ได้');nv();load();return run('reviewList',S.token).then(function(l){S.rv={l:l,i:Math.max(0,l.findIndex(function(y){return y.row===x.row})),done:{}};rvShow()})}).catch(err)}
 function rvNext(){var R=S.rv;for(var j=R.i+1;j<R.l.length;j++)if(!R.done[R.l[j].row]){R.i=j;return rvShow()}for(j=0;j<R.l.length;j++)if(!R.done[R.l[j].row]){R.i=j;return rvShow()}rvShow()}
 function rvPick(k){var R=S.rv,x=R.l[R.i],c=k===-2?'ไม่ใช่':k===-1?($('rvno').value||'').trim():x.opts[k].no;if(!c)return toast('พิมพ์เลขก่อน');toast('กำลังบันทึก…');
   run('reviewPick',S.token,x.row,c).then(function(r){R.done[x.row]=r.st==='ข้าม'?'ไม่ใช่':r.no;toast(r.st==='ข้าม'?'บันทึกแล้ว: ไม่ใช่สักเรื่อง':'ผูกกับ '+r.no+' แล้ว');rvNext()}).catch(err)}
