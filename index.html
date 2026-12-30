@@ -286,7 +286,7 @@ function renderHome(h){
   var nm=h.nums?'<div class="card"><h3>🔢 เลขทะเบียนปี '+h.nums.in.year+'</h3><div class="grid">'+['in','out'].map(function(k){var x=h.nums[k];return'<div class="stat" style="cursor:default"><div class="muted">'+(k==='in'?'รับ':'ส่ง')+' ถัดไป</div><b style="font-size:1.5em">'+esc(x.next)+'</b><div class="muted" style="font-size:.85em">ล่าสุด: '+(x.last?esc(x.last.slice(0,40)):'ยังไม่มี')+(x.spares?' · เลขเผื่อว่าง '+x.spares:'')+'</div>'+'</div>'}).join('')+'</div>'+'</div>':'';
   var sp=h.spare?'<div class="card" style="background:#fffbea"><h3>📌 เลขเผื่อของวันนี้</h3>'+['in','out'].map(function(k){var x=h.spare[k],pf=esc(x.prefix);
       if(x.done.length)return'<div style="margin:4px 0">✅ '+(k==='in'?'รับ':'ส่ง')+': เผื่อไว้แล้ว '+esc(x.done[0])+'–'+esc(x.done[x.done.length-1].split(' ').pop())+'</div>';
-      return'<div class="row" style="align-items:center;gap:6px;margin:6px 0;flex-wrap:wrap"><span>วันนี้เผื่อเลข '+pf+'</span><input id="sp_'+k+'" inputmode="numeric" style="max-width:90px" value="'+x.suggest+'" oninput="spRange(\''+k+'\','+x.n+')"><span id="spr_'+k+'">ถึง '+(x.suggest+x.n-1)+'</span><span>ถูกต้องไหม</span><button class="btn" style="padding:7px 12px" onclick="spOk(\''+k+'\',this)">✅ ยืนยัน</button></div>'}).join('')+
+      return'<div class="row" style="align-items:center;gap:6px;margin:6px 0;flex-wrap:wrap"><span>วันนี้เผื่อเลข '+pf+'</span><input id="sp_'+k+'" inputmode="numeric" style="max-width:90px" value="'+noFmt(x.suggest)+'" oninput="spRange(\''+k+'\','+x.n+')"><span id="spr_'+k+'">ถึง '+noFmt(x.suggest+x.n-1)+'</span><span>ถูกต้องไหม</span><button class="btn" style="padding:7px 12px" onclick="spOk(\''+k+'\',this)">✅ ยืนยัน</button></div>'}).join('')+
     '<div class="muted">ถ้าเลขไม่ตรงกับบนตราปั๊ม แก้เลขแรกให้ตรงก่อนกดยืนยัน (เลขแรก = ต่อจากเลขสุดท้ายที่เขียนบนตราวันนี้)</div></div>':'';
   var rq=rqCard(h.reqs)+(h.review?'<div class="card" style="background:#fff4e5;cursor:pointer" onclick="showReview()"><h3>🔎 ตรวจคู่ไฟล์สแกนเก่า '+h.review+' ไฟล์</h3><div class="muted">ไฟล์เก่าที่ระบบจับคู่ไม่ชัด แตะเพื่อดูไฟล์แล้วเลือกเรื่องที่ใช่</div></div>':'');
   var vw=!seeAll()?'<div class="muted" style="margin-bottom:8px">👤 แสดงเฉพาะเรื่องที่เกี่ยวกับคุณ</div>':'<div class="grid"><div class="stat" onclick="quick(\'\',\'\')"><b>📂</b>ดูทั้งหมด</div><div class="stat" onclick="quick(\'\',\'\',1)"><b>👤</b>งานที่เกี่ยวกับฉัน</div></div>';
@@ -319,7 +319,7 @@ function rqCard(r){if(!r)return'';
   if(isClerk()){var l=r.pending||[];if(!l.length)return'';var c={in:0,out:0};
     return'<div class="card" style="background:#eef6ff"><h3>🔖 ขอจองเลข '+l.length+' รายการ</h3>'+l.map(function(x){var n=(r.next&&r.next[x.kind]||0)+(c[x.kind]++);
       return'<div style="border-top:1px solid #dde;padding:8px 0"><div><b>'+esc(x.who)+'</b> ขอเลข '+kname(x.kind)+' <span class="muted">'+esc(x.at)+'</span></div><div>'+esc(x.subject)+'</div>'+
-      '<div class="row" style="align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap"><span>ให้เลข '+(x.kind==='in'?'วท':'อวท')+'</span><input id="rq_'+esc(x.id)+'" inputmode="numeric" style="max-width:90px" value="'+n+'"><span>ถูกต้องไหม</span>'+
+      '<div class="row" style="align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap"><span>ให้เลข '+(x.kind==='in'?'วท':'อวท')+'</span><input id="rq_'+esc(x.id)+'" inputmode="numeric" style="max-width:90px" value="'+noFmt(n)+'"><span>ถูกต้องไหม</span>'+
       '<button class="btn" style="padding:7px 12px" onclick="rqOk(\''+esc(x.id)+'\',this)">✅ ยืนยัน</button><button class="btn gray" style="padding:7px 12px" onclick="rqNo(\''+esc(x.id)+'\',this)">✖ ไม่ให้</button></div></div>'}).join('')+
       '<div class="muted">ระบบเสนอเลขถัดไปให้ ถ้าบนตราปั๊มเขียนเลขนี้ไปแล้ว แก้เป็นเลขอื่นก่อนกดยืนยัน</div></div>'}
   var m=r.mine||[];S.rqk=S.rqk||'out';
@@ -335,7 +335,9 @@ function rqOk(id,b){var v=$('rq_'+id).value;if(!v)return toast('ใส่เล�
   run('reqConfirm',S.token,id,v).then(function(r){toast('ให้เลข '+r.no+' แล้ว');go('home')}).catch(function(e){b.disabled=false;err(e)})}
 function rqNo(id,b){if(!confirm('ยกเลิกการจองนี้?'))return;b.style.pointerEvents='none';
   run('reqCancel',S.token,id).then(function(){toast('ยกเลิกแล้ว');go('home')}).catch(function(e){b.style.pointerEvents='';err(e)})}
-function spRange(k,n){var v=parseInt($('sp_'+k).value,10);$('spr_'+k).textContent=v?'ถึง '+(v+n-1):''}
+function spRange(k,n){var v=parseInt($('sp_'+k).value,10);$('spr_'+k).textContent=v?'ถึง '+noFmt(v+n-1):''}
+// พี่สั่ง 30 ธ.ค. 69: เลข 001–099, 0100–0999, 01000–09999
+function noFmt(n){n=parseInt(n,10);if(!n)return'';return n<100?('00'+n).slice(-3):'0'+n}
 function spOk(k,b){var v=$('sp_'+k).value;if(!v)return toast('ใส่เลขก่อน');b.disabled=true;toast('กำลังบันทึกเลขเผื่อ…');
   run('spareConfirm',S.token,k,v).then(function(r){toast('เผื่อเลข '+r[0]+'–'+r[r.length-1].split(' ').pop()+' แล้ว');go('home')}).catch(function(e){b.disabled=false;toast(e.message||e)})}
 function quick(kind,state,mine){S.search={q:'',kind:kind,state:state,at:'',mine:!!mine};go('search')}
@@ -461,7 +463,7 @@ function showForm(kind,pre,fileId){
   else h+=fm+tx;
   $('main').innerHTML=h;
   run('spareList',S.token,kind).then(function(r){var b=$('spareBox');if(!b||!r)return;var l=r.spares||r||[];
-    var h='<div class="card" style="background:#eef6ff;margin:8px 0"><label>🔢 เลขบนตราปั๊ม <span class="muted">ระบบเติมเลขถัดไปให้ ถ้าเขียนบนกระดาษเป็นเลขอื่นให้แก้ให้ตรงกระดาษ</span></label><div class="row" style="align-items:center;gap:6px"><b>'+esc(r.prefix||(kind==='in'?'วท':'อวท'))+'</b><input id="f_seq" inputmode="numeric" style="max-width:120px" value="'+((pre&&pre._seq)||r.next||'')+'">'+((pre&&pre._seq)?'<span class="muted">อ่านจากชื่อไฟล์/ตรา</span>':'')+'</div></div>';
+    var h='<div class="card" style="background:#eef6ff;margin:8px 0"><label>🔢 เลขบนตราปั๊ม <span class="muted">ระบบเติมเลขถัดไปให้ ถ้าเขียนบนกระดาษเป็นเลขอื่นให้แก้ให้ตรงกระดาษ</span></label><div class="row" style="align-items:center;gap:6px"><b>'+esc(r.prefix||(kind==='in'?'วท':'อวท'))+'</b><input id="f_seq" inputmode="numeric" style="max-width:120px" value="'+noFmt((pre&&pre._seq)||r.next||'')+'">'+((pre&&pre._seq)?'<span class="muted">อ่านจากชื่อไฟล์/ตรา</span>':'')+'</div></div>';
     if(!l.length){b.innerHTML=r.next?h:'';return}
     b.innerHTML=h+'<div class="card" style="background:#fffbea;margin:8px 0"><label>📎 ใช้เลขที่จองไว้ / เลขเผื่อ (หนังสือย้อนวันที่)</label><select id="f_spare"><option value="">ไม่ใช้ ออกเลขใหม่ตามปกติ</option>'+l.map(function(x){return'<option value="'+esc(x.key||('seq:'+x.seq))+'">'+esc(x.no)+(x.res!=null?' (จองโดย '+esc(x.res)+': '+esc(String(x.subject||'').slice(0,40))+')':x.day?' (เลขเผื่อของ '+esc(x.day)+')':' (เลขว่างที่ข้ามไว้)')+'</option>'}).join('')+'</select></div>'}).catch(function(){});
   if(fileId){run('preview',S.token,fileId).then(function(src){if(!$('qprev')||$('qprev')._full)return;$('qprev').innerHTML=src?'<img class="prev" src="'+src+'"><div class="muted center">กำลังโหลดหน้าอื่น…</div>':'<div class="muted">กำลังโหลดไฟล์…</div>'});
