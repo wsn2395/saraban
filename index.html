@@ -312,7 +312,7 @@ function rvShow(){var R=S.rv,l=R.l;if(!l.length){$('main').innerHTML='<button cl
   var h='<div class="row" style="align-items:center;gap:8px;flex-wrap:wrap"><button class="btn gray" style="flex:none" onclick="go(\'home\')">‹ หน้าแรก</button><b>🔎 ตรวจคู่ไฟล์สแกนเก่า</b><span class="muted">ไฟล์ที่ '+(R.i+1)+'/'+l.length+' · เหลือ '+left+'</span></div>'+
   '<button class="btn full gray" style="margin-top:8px" onclick="rvDoneList()">✏️ แก้รายการที่ผูก/ตอบไปแล้ว</button>'+
   '<div class="card" style="margin-top:10px;padding:10px"><div class="muted">📁 '+esc(x.folder)+' · '+esc(x.name)+(sd?' · <b>สแกนวันที่ '+sd.d+' '+TH_MS[sd.m-1]+' '+sd.y+'</b>':'')+'</div>'+
-  '<div class="pvbox" id="rvprev" style="margin-top:6px"><div class="muted center">กำลังโหลดภาพหนังสือ…</div></div></div>'+
+  '<div id="rvstamp" style="margin-top:6px"></div>'+'<div class="pvbox" id="rvprev" style="margin-top:6px"><div class="muted center">กำลังโหลดภาพหนังสือ…</div></div></div>'+
   '<div class="card" style="padding:10px">'+
   (d?'<div style="background:#eef9ee;padding:10px;border-radius:10px;margin-bottom:8px">'+(d==='ไม่ใช่'?'✖ ตอบแล้ว: ไม่ใช่สักเรื่อง':'✅ ผูกกับ '+esc(d)+' แล้ว')+' <button class="btn gray" style="padding:5px 10px;margin-left:6px" onclick="rvUndo()">ย้อนแก้</button></div>':
   '<div class="muted" style="margin-bottom:4px">ดูภาพด้านบน แล้วแตะเรื่องที่ตรง (เทียบ ที่/วันที่/จาก)</div>'+(x.opts.length?rvRank(x).map(function(r){var o=r.o;
@@ -323,7 +323,14 @@ function rvShow(){var R=S.rv,l=R.l;if(!l.length){$('main').innerHTML='<button cl
   '<button class="btn full gray" style="margin-top:8px" onclick="rvPick(-2)">✖ ไม่ใช่สักเรื่อง</button>')+
   '<div class="row" style="gap:6px;margin-top:10px"><button class="btn gray" style="flex:1" onclick="S.rv.i--;rvShow()" '+(R.i?'':'disabled')+'>‹ ย้อน</button><button class="btn gray" style="flex:1" onclick="S.rv.i++;rvShow()" '+(R.i<l.length-1?'':'disabled')+'>ข้าม ›</button></div></div>';
   $('main').innerHTML=h;scrollTo(0,0);var v=S.v;
-  run('rawFile',S.token,x.id).then(function(f){var el=$('rvprev');if(!el||v!==S.v)return;return viewFile(fileFromB64(f),el)}).catch(function(e){var el=$('rvprev');if(el)el.innerHTML='<div class="muted">เปิดไฟล์ไม่ได้: '+esc(e.message||e)+'</div>'})}
+  run('rawFile',S.token,x.id).then(function(f){var el=$('rvprev');if(!el||v!==S.v)return;var fl=fileFromB64(f);rvStamp(fl);return viewFile(fl,el)}).catch(function(e){var el=$('rvprev');if(el)el.innerHTML='<div class="muted">เปิดไฟล์ไม่ได้: '+esc(e.message||e)+'</div>'})}
+// ภาพขยายมุมซ้ายบน (ตรายางรับของกลุ่มงาน = หลักฐานที่แน่ที่สุด)
+function rvStamp(file){var box=$('rvstamp');if(!box||!/pdf/i.test(file.type||file.name))return;
+  Promise.all([pdfLib(),file.arrayBuffer()]).then(function(r){return r[0].getDocument({data:new Uint8Array(r[1])}).promise}).then(function(doc){return doc.getPage(1)}).then(function(pg){
+    var v0=pg.getViewport({scale:1}),vp=pg.getViewport({scale:1600/v0.width}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
+    return pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise.then(function(){if(!document.body.contains(box))return;
+      var sw=Math.round(c.width*0.48),sh=Math.round(c.height*0.16),o=document.createElement('canvas');o.width=sw;o.height=sh;o.getContext('2d').drawImage(c,0,0,sw,sh,0,0,sw,sh);
+      o.style.cssText='width:100%;border:2px solid #7aa7e0;border-radius:8px;background:#fff';box.innerHTML='<div class="muted" style="font-size:13px">🔍 ขยายมุมซ้ายบน (ตรายางรับ "วท …" ของกลุ่มงาน)</div>';box.appendChild(o)})}).catch(function(){})}
 function rvDoneList(){nv();load();run('reviewDone',S.token).then(function(l){S.rvd=l;
   $('main').innerHTML='<button class="btn gray" onclick="showReview()">‹ กลับไปหน้าตรวจ</button><div class="card" style="margin-top:10px"><h3>✏️ รายการที่ตอบไปแล้ว ('+l.length+')</h3><div class="muted">กด "ย้อนแก้" เพื่อถอดออก แล้วไฟล์จะกลับไปให้เลือกใหม่</div>'+
   (l.length?l.map(function(x,i){return'<div class="item"><b>'+esc(x.ans)+'</b><div class="muted">📁 '+esc(x.folder)+' · '+esc(x.name)+'</div><button class="btn gray" style="margin-top:6px" onclick="rvDoneUndo('+i+')">↩ ย้อนแก้</button></div>'}).join(''):'<div class="muted">ยังไม่มีรายการ</div>')+'</div>'}).catch(err)}
