@@ -126,7 +126,17 @@ function fileOverlay_(file){var o=document.createElement('div');o.style.cssText=
   o.innerHTML='<div style="position:sticky;top:0;display:flex;gap:8px;margin-bottom:8px"><button class="btn gray" style="flex:1">✖ ปิด</button><button class="btn" style="flex:1">📄 ส่ง PDF</button></div><div class="card"><div class="muted center">กำลังเปิดไฟล์…</div></div>';
   document.body.appendChild(o);var b=o.querySelectorAll('button');b[0].onclick=function(){o.remove()};b[1].onclick=function(){fileGo(file,'share',b[1])};
   viewFile(file,o.querySelector('.card')).catch(function(){})}
+// Samsung Internet (ทดสอบเครื่องพี่ 30 ธ.ค. 69: SamsungBrowser 31) ส่งข้อความ/รูปได้ แต่ส่ง PDF ถูกปฏิเสธ NotAllowedError ทุกชื่อ → แนะนำเปิดใน Chrome
+var SAMSUNG_=/SamsungBrowser/i.test(navigator.userAgent);
+function chromeUrl_(){var k=S.rec&&S.rec.rec&&S.rec.rec._key,q=k?'?r='+encodeURIComponent(k):'';
+  return 'intent://wsn2395.github.io/saraban/'+q+'#Intent;scheme=https;package=com.android.chrome;end'}
+function samsungBox_(file){var o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:21;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px';
+  o.innerHTML='<div class="card" style="max-width:420px;width:100%"><b style="font-size:18px">📄 ส่ง PDF จากเบราว์เซอร์นี้ไม่ได้</b><p>Samsung Internet ไม่ยอมส่งไฟล์ PDF เข้า LINE ให้เปิดแอปใน <b>Chrome</b> แล้วกด 📄 PDF อีกครั้ง หรือดาวน์โหลดแล้วแนบในแชต LINE เอง</p>'+
+    '<a class="btn full" style="display:block;text-align:center;text-decoration:none;margin:6px 0" href="'+chromeUrl_()+'">🌐 เปิดเรื่องนี้ใน Chrome</a><button class="btn full gray" style="margin:6px 0">⬇️ ดาวน์โหลด</button><button class="btn full gray" style="margin:6px 0">ปิด</button>'+
+    '<p class="muted" style="font-size:13px">เปิดใน Chrome ครั้งแรกต้องเข้าระบบอีกรอบ แนะนำติดตั้งแอปจาก Chrome (ปุ่ม 📲) จะได้ใช้ Chrome ทุกครั้ง</p></div>';
+  document.body.appendChild(o);var b=o.querySelectorAll('button');b[0].onclick=function(){o.remove();fileGo(file,'dl')};b[1].onclick=function(){o.remove()}}
 function fileGo(file,mode,btn){var name=file.name;
+  if(mode==='share'&&SAMSUNG_&&/pdf/i.test(file.type||file.name))return samsungBox_(file);
   if(mode==='view')return fileOverlay_(file);
   if(mode==='dl'&&IOS_&&navigator.canShare&&navigator.canShare({files:[shareFile_(file)]}))mode='share'; // iPhone: ดาวน์โหลด = หน้าแชร์ (มี "บันทึกไปยังไฟล์") แทนเปิดหน้า blob:
   if(mode==='share'){var sf=shareFile_(file);
@@ -575,8 +585,9 @@ function instShow(){var b=document.getElementById('btnInst');if(!b)return;
   var ok=!instStandalone()&&(INST.ev||instIOS()||instInApp()||/Android/i.test(navigator.userAgent));b.classList.toggle('hide',!ok);var b2=document.getElementById('btnInst2');if(b2)b2.classList.toggle('hide',!ok)}
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();INST.ev=e;instShow()});
 window.addEventListener('appinstalled',function(){INST.ev=null;instShow();instClose();toast('ติดตั้งแล้ว ✅ เปิดจากไอคอน "หนังสือ วท." บนหน้าจอได้เลย')});
-function instClose(){document.getElementById('instBox').classList.add('hide')}
+function instClose(){var b=document.getElementById('instBox');b.classList.add('hide');b.style.display=''}
 function instGo(){
+  if(SAMSUNG_&&!INST.samOk){var bx=document.getElementById('instBox');bx.style.display='flex';bx.innerHTML='<div style="background:#fff;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:18px 18px 26px"><b style="font-size:18px">📲 แนะนำติดตั้งผ่าน Chrome</b><p>เบราว์เซอร์ Samsung ส่งไฟล์ PDF เข้า LINE ไม่ได้ ติดตั้งจาก Chrome จะส่งไฟล์ได้</p><a class="btn full" style="display:block;text-align:center;text-decoration:none;margin:6px 0" href="intent://wsn2395.github.io/saraban/#Intent;scheme=https;package=com.android.chrome;end">🌐 เปิดใน Chrome</a><button class="btn full gray" style="margin:6px 0" onclick="INST.samOk=1;instClose();instGo()">ติดตั้งใน Samsung ต่อ</button><button class="btn full gray" onclick="instClose()">ปิด</button></div>';bx.classList.remove('hide');return}
   if(INST.ev&&!instInApp()){var e=INST.ev;e.prompt();e.userChoice.then(function(r){if(r.outcome==='accepted')INST.ev=null;instShow()});return}
   var h,box=document.getElementById('instBox'),step=function(n,t){return '<div style="display:flex;gap:10px;align-items:center;margin:10px 0"><span style="flex:none;width:30px;height:30px;border-radius:50%;background:#d6457a;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700">'+n+'</span><div>'+t+'</div></div>'};
   if(instInApp()){var u=location.origin+location.pathname+'?openExternalBrowser=1';
