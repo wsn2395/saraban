@@ -141,7 +141,7 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){retur
 function toast(m){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none'},2800)}
 function err(e){toast('⚠️ '+(e.message||e))}
 function load(){$('main').innerHTML='<div class="center muted">กำลังโหลด…</div>'}
-function seeAll(){return S.user&&(S.user.role==='ธุรการ'||S.user.role==='ผู้ดูแลระบบ'||S.user.role==='ผู้บริหาร')}
+function seeAll(){return S.user&&(S.user.all||S.user.role==='ธุรการ'||S.user.role==='ผู้ดูแลระบบ'||S.user.role==='ผู้บริหาร')}
 function isClerk(){return S.user&&(S.user.role==='ธุรการ'||S.user.role==='ผู้ดูแลระบบ')}
 function todayIso(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
 function thToIso(s){var m=String(s||'').match(/(\d{1,2})\s*([ก-๙\.]+)\s*(\d{4})/);if(!m)return'';var i=THM.indexOf(m[2]);if(i<0)return'';
