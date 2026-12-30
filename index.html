@@ -564,7 +564,11 @@ function renderQ(){var q=S.queue;
   h+='<div class="card"><h3>รอตรวจ '+q.length+' ไฟล์</h3>'+(q.length?q.map(function(x,i){return'<div class="item"><div onclick="openQ('+i+')"><span class="tag" style="background:'+(x.kind==='in'?'#e3f0ff':'#fff1d6')+'">'+(x.kind==='in'?'📥 รับ':'📤 ส่ง')+'</span><b>'+esc(x.subject||'(อ่านเรื่องไม่ได้)')+'</b>'+
     '<div class="muted">'+esc(x.docNo||'-')+' · '+esc(x.docDate||'-')+' · '+esc(x.from||x.to||'-')+'</div><div class="muted">'+esc(x.name)+' · เข้า '+esc(x.time)+'</div></div>'+
     qMatch(x,i)+'<div class="row" style="margin-top:6px"><button class="btn" onclick="openQ('+i+')">ตรวจ + ลงทะเบียน</button><button class="btn gray" onclick="swapQ('+i+')">⇄ เป็น'+(x.kind==='in'?'ส่ง':'รับ')+'</button><button class="btn gray" onclick="discardQ('+i+')">✖ ยกเลิก</button></div></div>'}).join(''):'<div class="muted">ไม่มีไฟล์รอตรวจ</div>')+'</div>';
+  h+='<details class="card" ontoggle="if(this.open)loadCx()"><summary style="cursor:pointer;font-weight:600">🗂 ที่ยกเลิกไว้ (กู้คืนได้)</summary><div id="cxList" class="muted" style="margin-top:6px">กำลังโหลด…</div></details>';
   $('main').innerHTML=h;}
+function loadCx(){run('queueCancelled',S.token).then(function(l){S.cx=l;var e=$('cxList');if(!e)return;
+  e.innerHTML=l.length?l.map(function(x,i){return'<div class="item"><b>'+esc(x.subject||x.name||'-')+'</b><div class="muted">'+esc(x.name||'')+(x.by?' · '+esc(x.by):'')+'</div><button class="btn gray" style="margin-top:6px" onclick="restoreCx('+i+')">↩ กู้คืนเข้าคิว</button></div>'}).join(''):'ไม่มีไฟล์ที่ยกเลิกไว้'}).catch(err)}
+function restoreCx(i){var x=S.cx[i];run('queueRestore',S.token,x.fileId).then(function(){toast('กู้คืนแล้ว');showQueue()}).catch(err)}
 function qMatch(x,i){var m=x.match||{};
   if(m.key)return'<div class="whobox" style="margin-top:6px">🔗 <b>ตรงกับเรื่อง '+esc(m.no)+'</b> '+esc(m.subject||'')+'<div class="muted">ตัวเรื่องอยู่ที่ '+esc(m.at||'-')+(m.hasScan?' · มีสแกนแล้ว (จะเก็บเป็นไฟล์เพิ่ม)':' · ยังไม่มีสแกน')+'</div>'+
     '<label>ส่งต่อให้'+(m.name?' <span class="muted">(ระบบเดาจากที่แทง: '+esc(m.name)+' ตรวจก่อนกด)</span>':'')+'</label><input id="qTo'+i+'" list="dlTargets" value="'+esc(m.name||'')+'" placeholder="เว้นว่าง = ไม่ส่งต่อ">'+
