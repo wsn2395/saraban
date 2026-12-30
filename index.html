@@ -349,10 +349,10 @@ function showForm(kind,pre,fileId){
   run('spareList',S.token,kind).then(function(r){var b=$('spareBox');if(!b||!r)return;var l=r.spares||r||[];
     var h='<div class="card" style="background:#eef6ff;margin:8px 0"><label>🔢 เลขบนตราปั๊ม <span class="muted">ระบบเติมเลขถัดไปให้ ถ้าเขียนบนกระดาษเป็นเลขอื่นให้แก้ให้ตรงกระดาษ</span></label><div class="row" style="align-items:center;gap:6px"><b>'+esc(r.prefix||(kind==='in'?'วท':'อวท'))+'</b><input id="f_seq" inputmode="numeric" style="max-width:120px" value="'+((pre&&pre._seq)||r.next||'')+'">'+((pre&&pre._seq)?'<span class="muted">อ่านจากชื่อไฟล์/ตรา</span>':'')+'</div></div>';
     if(!l.length){b.innerHTML=r.next?h:'';return}
-    b.innerHTML=h+'<div class="card" style="background:#fffbea;margin:8px 0"><label>📎 หนังสือย้อนวันที่? ใช้เลขเผื่อ</label><select id="f_spare"><option value="">ไม่ใช้ ออกเลขใหม่ตามปกติ</option>'+l.map(function(x){return'<option value="'+esc(x.key)+'">'+esc(x.no)+' (เลขเผื่อของ '+esc(x.day)+')</option>'}).join('')+'</select></div>'}).catch(function(){});
+    b.innerHTML=h+'<div class="card" style="background:#fffbea;margin:8px 0"><label>📎 หนังสือย้อนวันที่? ใช้เลขเผื่อ/เลขที่ข้ามไว้</label><select id="f_spare"><option value="">ไม่ใช้ ออกเลขใหม่ตามปกติ</option>'+l.map(function(x){return'<option value="'+esc(x.key||('seq:'+x.seq))+'">'+esc(x.no)+(x.day?' (เลขเผื่อของ '+esc(x.day)+')':' (เลขว่างที่ข้ามไว้)')+'</option>'}).join('')+'</select></div>'}).catch(function(){});
   if(fileId)run('preview',S.token,fileId).then(function(src){if(!$('qprev'))return;$('qprev').innerHTML=src?'<img class="prev" src="'+src+'">':'<div class="muted">ยังแสดงภาพไม่ได้ (ไฟล์เพิ่งเข้า ลองใหม่ภายหลัง)</div>'});
 }
-function saveNew(kind,fileId){var d=collect(kind,false);if($('f_spare')&&$('f_spare').value)d.spare=$('f_spare').value;else if($('f_seq')&&$('f_seq').value)d.seq=$('f_seq').value;if(!d['เรื่อง'])return toast('กรุณากรอกเรื่อง');
+function saveNew(kind,fileId){var d=collect(kind,false);var sv=$('f_spare')&&$('f_spare').value;if(sv&&sv.indexOf('seq:')===0)d.seq=sv.slice(4);else if(sv)d.spare=sv;else if($('f_seq')&&$('f_seq').value)d.seq=$('f_seq').value;if(!d['เรื่อง'])return toast('กรุณากรอกเรื่อง');
   run('createRecord',S.token,d,fileId||null).then(function(r){toast('บันทึกแล้ว เลข '+r.no);S.pre=null;
     if(fileId)go('queue');else openRec(r.key);}).catch(err)}
 function editRec(key){var v=nv();load();run('getRecord',S.token,key).then(function(d){if(v!==S.v)return;var o=d.rec;
