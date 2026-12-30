@@ -6,6 +6,10 @@
 <button onclick="go(2)">2. ส่งรูปทดสอบ (PNG)</button>
 <button onclick="go(3)">3. ส่ง PDF ทดสอบ ชื่ออังกฤษ</button>
 <button onclick="go(4)">4. ส่ง PDF ทดสอบ ชื่อไทย</button>
+<p><b>สำหรับ iPhone</b> ลองเพิ่ม 3 ปุ่มนี้ ดูว่าปุ่มไหนมี LINE ในหน้าแชร์</p>
+<button onclick="go(5)">5. PDF + ข้อความ</button>
+<button onclick="go(6)">6. PDF + หัวเรื่อง (title)</button>
+<button onclick="go(7)">7. PDF + ลิงก์ (url)</button>
 <div id="log"></div>
 <script>
 var L=document.getElementById('log');function log(m){L.textContent+=m+'\n'}
@@ -17,6 +21,10 @@ function go(n){var d;
   if(n===2)d={files:[new File([png],'test.png',{type:'image/png'})]};
   if(n===3)d={files:[new File([pdf()],'test.pdf',{type:'application/pdf'})]};
   if(n===4)d={files:[new File([pdf()],'ทดสอบ.pdf',{type:'application/pdf'})]};
+  var pf=function(){return [new File([pdf()],'ทดสอบ.pdf',{type:'application/pdf'})]};
+  if(n===5)d={files:pf(),text:'ทดสอบ'};
+  if(n===6)d={files:pf(),title:'ทดสอบ'};
+  if(n===7)d={files:pf(),url:'https://wsn2395.github.io/saraban/'};
   var ok=navigator.canShare?navigator.canShare(d):'(ไม่มี)';
   if(!navigator.share){log(n+'. เครื่องนี้ไม่มีปุ่มแชร์ของเบราว์เซอร์');return}
   navigator.share(d).then(function(){log(n+'. ✅ สำเร็จ (canShare='+ok+')')}).catch(function(e){log(n+'. ❌ '+e.name+': '+e.message+' (canShare='+ok+')')})}
