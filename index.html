@@ -125,8 +125,8 @@ function fileGo(file,mode,btn){var name=file.name;
    if(navigator.canShare&&navigator.canShare({files:[sf]})){navigator.share({files:[sf]}).catch(function(e){
       if(e&&e.name==='AbortError')return; // ผู้ใช้กดยกเลิกเอง
       var why=(e&&e.name||'')+' '+(e&&e.message||'');
-      if(e&&e.name==='NotAllowedError'&&btn&&!btn._again){btn._again=1;btn.textContent='📤 แตะอีกครั้งเพื่อส่งต่อ';return}
-      toast('ส่งต่อตรงไม่ได้ ('+why.trim().slice(0,60)+') ดาวน์โหลดให้แทน แล้วแนบไฟล์ใน LINE ได้',6000);fileGo(file,'dl')});return;}}
+      if(e&&e.name==='NotAllowedError'&&btn&&!btn._again){btn._again=1;btn.textContent='📄 แตะอีกครั้งเพื่อส่งไฟล์';return}
+      toastStick('ส่งไฟล์ตรงไม่ได้ ('+why.trim().slice(0,80)+' · '+navigator.userAgent.replace(/^.*?\(/,'').slice(0,60)+') ดาวน์โหลดให้แทน แนะนำใช้ปุ่ม 💬 ส่งเข้า LINE');fileGo(file,'dl')});return;}}
   if(mode==='share')toast('เครื่องนี้ส่งต่อตรงไม่ได้ ดาวน์โหลดให้แทน แล้วแนบไฟล์ใน LINE ได้');
   var a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();
   setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000);}
@@ -152,6 +152,7 @@ function cget(k){try{var v=JSON.parse(localStorage.getItem('sb_c_'+k)||'null');r
 function cset(k,d){try{localStorage.setItem('sb_c_'+k,JSON.stringify({u:S.user&&S.user.name,d:d}));}catch(e){}}
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function toastStick(m){var t=$('toast');clearTimeout(t._h);t.innerHTML='';var sp=document.createElement('span');sp.textContent=m+'  ';var x=document.createElement('b');x.textContent='✖ ปิด';x.style.cursor='pointer';x.onclick=function(){t.style.display='none'};t.appendChild(sp);t.appendChild(x);t.style.display='block'}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none'},ms||2800)}
 function err(e){toast('⚠️ '+(e.message||e))}
 function load(){$('main').innerHTML='<div class="center muted">กำลังโหลด…</div>'}
@@ -321,6 +322,11 @@ function doSearch(){S.search.q=$('sq').value;$('sr').innerHTML='<div class="cent
   var v=S.v;run('search',S.token,S.search).then(function(r){if(v!==S.v||!$('sr'))return;$('sr').innerHTML='<div class="card"><div class="muted">พบ '+r.total+' เรื่อง'+(r.total>200?' (แสดง 200 เรื่องล่าสุด)':'')+'</div>'+list(r.items,'ไม่พบ')+'</div>'}).catch(err)}
 
 /* ---------- รายละเอียด ---------- */
+// ส่งเข้า LINE: ข้อความ + ลิงก์เปิดเรื่องในแอป (ลิงก์มีแค่รหัสเรื่อง ไม่มีชื่อเรื่อง/token; เปิดแล้วต้องเข้าระบบ หลังบ้านตรวจสิทธิ์)
+function lineShare_(o){var url='https://wsn2395.github.io/saraban/?openExternalBrowser=1&r='+encodeURIComponent(o._key);
+  var sj=String(o['เรื่อง']||'');if(sj.length>120)sj=sj.slice(0,118)+'…';
+  var t=(o._kind==='in'?'📥 ':'📤 ')+o._no+'\n'+sj+'\n\nเปิดดูเรื่องและไฟล์ในแอป (ต้องเข้าระบบ):\n'+url;
+  return 'https://line.me/R/share?text='+encodeURIComponent(t)}
 function openRec(key){var v=nv();load();S.fcs={};S.fcr={};run('getRecord',S.token,key).then(function(d){if(v!==S.v)return;
   var o=d.rec,inn=o._kind==='in',files=d.files||(d.fileId?[d.fileId]:[]),k=esc(o._key),keys=inn?['วันที่รับ','เลขรับต้นทาง','เลขที่หนังสือ','เลขอื่น','ลงวันที่','จาก','ความเร่งด่วน','มอบให้','สถานะ','กำหนดเสร็จ','อ้างถึง','หมายเหตุ','ผู้บันทึก']:
     ['วันที่ส่ง','เลขที่หนังสือ','เลขอื่น','ลงวันที่','เจ้าของเรื่อง','ถึง','ปลายทาง','ความเร่งด่วน','อ้างถึง','สถานะ','หมายเหตุ','ผู้บันทึก'];
@@ -329,8 +335,10 @@ function openRec(key){var v=nv();load();S.fcs={};S.fcr={};run('getRecord',S.toke
     '<div style="font-size:17px;margin:6px 0 10px">'+esc(o['เรื่อง'])+'</div><div class="kv">'+keys.map(function(k){return o[k]?'<div>'+lbl(k)+'</div><div>'+esc(o[k])+'</div>':''}).join('')+'</div>'+
     (!d.old&&o['อยู่ที่']?'<div class="whobox"><div>📌 <b>ตัวเรื่องจริงอยู่ที่</b> '+esc(o['อยู่ที่'])+'</div>'+(o['สำเนาถึง']?'<div>📑 <b>สำเนาให้</b> '+esc(o['สำเนาถึง'])+' <span class="muted">(รับทราบ/ร่วมดำเนินการ ไม่ใช่ตัวเรื่อง)</span></div>':'')+'</div>':'')+
     (o._late?'<div style="margin-top:8px"><span class="tag late">เกินกำหนด</span></div>':'')+
-    (o._noScan?'<div style="margin-top:8px"><span class="tag late">📷 ยังไม่มีสแกน</span></div>':'');
-  if(files.length){h+='<div style="margin-top:10px"><b>📎 ไฟล์ในเรื่องนี้ ('+files.length+')</b></div>'+files.map(function(id,i){return'<div class="row" style="margin-top:6px;align-items:center"><span style="min-width:64px">ไฟล์ที่ '+(i+1)+'</span><button class="btn" onclick="fileAct(\''+k+'\',\'dl\',this,'+i+')">⬇️ ดาวน์โหลด</button><button class="btn" onclick="fileAct(\''+k+'\',\'share\',this,'+i+')">📤 ส่งต่อ</button><button class="btn gray" onclick="showPrev(\''+esc(id)+'\','+i+')">👁</button></div><div id="pv'+i+'"></div>'}).join('');}
+    (o._noScan?'<div style="margin-top:8px"><span class="tag late">📷 ยังไม่มีสแกน</span></div>':'')+
+    '<a class="btn full" style="display:block;text-align:center;text-decoration:none;margin-top:10px;background:#06c755;color:#fff" href="'+esc(lineShare_(o))+'" target="_blank" rel="noopener">💬 ส่งเข้า LINE</a>'+
+    '<div class="muted" style="font-size:13px;margin-top:4px">ส่งเลข เรื่อง และลิงก์เปิดเรื่องนี้ คนรับต้องเข้าระบบก่อนจึงเห็น</div>';
+  if(files.length){h+='<div style="margin-top:10px"><b>📎 ไฟล์ในเรื่องนี้ ('+files.length+')</b></div>'+files.map(function(id,i){return'<div class="row" style="margin-top:6px;align-items:center"><span style="min-width:64px">ไฟล์ที่ '+(i+1)+'</span><button class="btn" onclick="fileAct(\''+k+'\',\'dl\',this,'+i+')">⬇️ ดาวน์โหลด</button><button class="btn" onclick="fileAct(\''+k+'\',\'share\',this,'+i+')">📄 PDF</button><button class="btn gray" onclick="showPrev(\''+esc(id)+'\','+i+')">👁</button></div><div id="pv'+i+'"></div>'}).join('');}
   if(d.fileUrl)h+='<a class="btn gray full" style="text-align:center;text-decoration:none;margin-top:8px" target="_blank" href="'+esc(d.fileUrl)+'">📄 เปิดไฟล์สแกนหลัก</a>';
   if(d.canEdit)h+='<button class="btn gray full" onclick="editRec(\''+k+'\')">✏️ แก้ไขข้อมูล</button>';
   h+='</div>';
