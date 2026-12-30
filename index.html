@@ -116,15 +116,22 @@ var THM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.�
 var API='https://script.google.com/macros/s/AKfycbzAUkefoQtT8eduXIiFvbpYWXO9YpyE4pXtilw_ZFsJx4JTBsuP8YFIjRhTh0VRdftx8Q/exec';
 function fileGo(file,mode,btn){var name=file.name;
   if(mode==='view'){var w=window.open(URL.createObjectURL(file),'_blank');if(w)return;}
-  if(mode==='share'&&navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:name}).catch(function(e){if(e&&e.name==='NotAllowedError'&&btn){btn.textContent='📤 แตะอีกครั้งเพื่อส่งต่อ'}});return;}
-  if(mode==='share')toast('เครื่องนี้ส่งต่อตรงไม่ได้ จึงดาวน์โหลดให้แทน');
+  if(mode==='share'&&navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:name}).catch(function(e){
+      if(e&&e.name==='AbortError')return; // ผู้ใช้กดยกเลิกเอง
+      if(e&&e.name==='NotAllowedError'&&btn&&!btn._again){btn._again=1;btn.textContent='📤 แตะอีกครั้งเพื่อส่งต่อ';return}
+      toast('ส่งต่อตรงไม่ได้ ดาวน์โหลดไฟล์ให้แทน แล้วแนบไฟล์ใน LINE ได้');fileGo(file,'dl')});return;}
+  if(mode==='share')toast('เครื่องนี้ส่งต่อตรงไม่ได้ ดาวน์โหลดให้แทน แล้วแนบไฟล์ใน LINE ได้');
   var a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();
   setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000);}
+// โหลดไฟล์เตรียมไว้ตั้งแต่เปิดเรื่อง เพื่อให้กด 📤 ส่งต่อครั้งเดียวแล้วเปิดหน้าแชร์ (LINE) ได้เลย
+function fileGet(key,idx){var ck=key+'#'+idx;S.fcs=S.fcs||{};S.fcr=S.fcr||{};
+  if(!S.fcs[ck])S.fcs[ck]=run('fileData',S.token,key,idx).then(function(f){
+    var bin=atob(f.b64),u8=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+    var file=new File([u8],f.name||'scan.pdf',{type:f.mime});S.fcr[ck]=file;return file}).catch(function(e){delete S.fcs[ck];throw e});
+  return S.fcs[ck]}
 function fileAct(key,mode,btn,idx){btn=btn||(window.event&&window.event.target);idx=idx||0;var ck=key+'#'+idx;
-  if(S.fc&&S.fc.key===ck)return fileGo(S.fc.file,mode,btn);
-  toast('กำลังเตรียมไฟล์…');run('fileData',S.token,key,idx).then(function(f){
-  var bin=atob(f.b64),u8=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
-  var file=new File([u8],f.name||'scan.pdf',{type:f.mime});S.fc={key:ck,file:file};fileGo(file,mode,btn);
+  if(S.fcr&&S.fcr[ck])return fileGo(S.fcr[ck],mode,btn);
+  toast('กำลังเตรียมไฟล์…');fileGet(key,idx).then(function(file){fileGo(file,mode,btn)
   }).catch(function(e){var m=String(e&&e.message||e);toast(/ไม่รู้จักคำสั่ง/.test(m)?'ปุ่มนี้ยังใช้ไม่ได้ รอผู้ดูแลอัปเดตระบบ':m)})}
 function run(fn){var a=[].slice.call(arguments,1);
   function fail(m){if(/หมดเวลาเข้าใช้/.test(m)){logout();}return new Error(m);}
@@ -266,10 +273,10 @@ function doSearch(){S.search.q=$('sq').value;$('sr').innerHTML='<div class="cent
   var v=S.v;run('search',S.token,S.search).then(function(r){if(v!==S.v||!$('sr'))return;$('sr').innerHTML='<div class="card"><div class="muted">พบ '+r.total+' เรื่อง'+(r.total>200?' (แสดง 200 เรื่องล่าสุด)':'')+'</div>'+list(r.items,'ไม่พบ')+'</div>'}).catch(err)}
 
 /* ---------- รายละเอียด ---------- */
-function openRec(key){var v=nv();load();run('getRecord',S.token,key).then(function(d){if(v!==S.v)return;
+function openRec(key){var v=nv();load();S.fcs={};S.fcr={};run('getRecord',S.token,key).then(function(d){if(v!==S.v)return;
   var o=d.rec,inn=o._kind==='in',files=d.files||(d.fileId?[d.fileId]:[]),k=esc(o._key),keys=inn?['วันที่รับ','เลขรับต้นทาง','เลขที่หนังสือ','เลขอื่น','ลงวันที่','จาก','ความเร่งด่วน','มอบให้','สถานะ','กำหนดเสร็จ','อ้างถึง','หมายเหตุ','ผู้บันทึก']:
     ['วันที่ส่ง','เลขที่หนังสือ','เลขอื่น','ลงวันที่','เจ้าของเรื่อง','ถึง','ปลายทาง','ความเร่งด่วน','อ้างถึง','สถานะ','หมายเหตุ','ผู้บันทึก'];
-  S.rec=d;
+  S.rec=d;files.slice(0,3).forEach(function(id,i){fileGet(o._key,i).catch(function(){})});
   var h='<button class="btn gray" onclick="go(S.tab)">‹ กลับ</button><div class="cols" style="margin-top:10px"><div><div class="card"><div class="no" style="font-size:20px;font-weight:700;color:#c2386b">'+(inn?'📥 ':'📤 ')+esc(o._no)+'</div>'+
     '<div style="font-size:17px;margin:6px 0 10px">'+esc(o['เรื่อง'])+'</div><div class="kv">'+keys.map(function(k){return o[k]?'<div>'+lbl(k)+'</div><div>'+esc(o[k])+'</div>':''}).join('')+'</div>'+
     (!d.old&&o['อยู่ที่']?'<div class="whobox"><div>📌 <b>ตัวเรื่องจริงอยู่ที่</b> '+esc(o['อยู่ที่'])+'</div>'+(o['สำเนาถึง']?'<div>📑 <b>สำเนาให้</b> '+esc(o['สำเนาถึง'])+' <span class="muted">(รับทราบ/ร่วมดำเนินการ ไม่ใช่ตัวเรื่อง)</span></div>':'')+'</div>':'')+
