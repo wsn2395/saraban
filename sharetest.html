@@ -1,0 +1,23 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ทดสอบส่งไฟล์</title><style>body{font-family:sans-serif;padding:14px;background:#fdf5f8}button{display:block;width:100%;padding:14px;margin:8px 0;font-size:17px;border:0;border-radius:10px;background:#c2386b;color:#fff}#log{white-space:pre-wrap;background:#fff;padding:10px;border-radius:8px;font-size:14px}</style></head><body>
+<h3>ทดสอบปุ่มส่งต่อ (ไฟล์ทดสอบ ไม่มีข้อมูลหนังสือ)</h3>
+<p>แตะทีละปุ่ม เลือกส่งเข้า LINE แล้วแคปหน้านี้ส่งกลับมา</p>
+<button onclick="go(1)">1. ส่งข้อความอย่างเดียว</button>
+<button onclick="go(2)">2. ส่งรูปทดสอบ (PNG)</button>
+<button onclick="go(3)">3. ส่ง PDF ทดสอบ ชื่ออังกฤษ</button>
+<button onclick="go(4)">4. ส่ง PDF ทดสอบ ชื่อไทย</button>
+<div id="log"></div>
+<script>
+var L=document.getElementById('log');function log(m){L.textContent+=m+'\n'}
+log('เครื่อง: '+navigator.userAgent);log('มี share: '+!!navigator.share+' | มี canShare: '+!!navigator.canShare);
+function pdf(){var t='%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj\n4 0 obj<</Length 44>>stream\nBT /F1 24 Tf 40 100 Td (TEST) Tj ET\nendstream endobj\n5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF';return new Blob([t],{type:'application/pdf'})}
+var png=null;(function(){var c=document.createElement('canvas');c.width=c.height=100;var x=c.getContext('2d');x.fillStyle='#c2386b';x.fillRect(0,0,100,100);c.toBlob(function(b){png=b},'image/png')})();
+function go(n){var d;
+  if(n===1)d={text:'ทดสอบส่งข้อความจากแอปทะเบียนหนังสือ'};
+  if(n===2)d={files:[new File([png],'test.png',{type:'image/png'})]};
+  if(n===3)d={files:[new File([pdf()],'test.pdf',{type:'application/pdf'})]};
+  if(n===4)d={files:[new File([pdf()],'ทดสอบ.pdf',{type:'application/pdf'})]};
+  var ok=navigator.canShare?navigator.canShare(d):'(ไม่มี)';
+  if(!navigator.share){log(n+'. เครื่องนี้ไม่มีปุ่มแชร์ของเบราว์เซอร์');return}
+  navigator.share(d).then(function(){log(n+'. ✅ สำเร็จ (canShare='+ok+')')}).catch(function(e){log(n+'. ❌ '+e.name+': '+e.message+' (canShare='+ok+')')})}
+</script></body></html>
