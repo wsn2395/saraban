@@ -340,16 +340,30 @@ function rvShow(){var R=S.rv,l=R.l;if(!l.length){$('main').innerHTML='<button cl
   '<div class="card" style="margin-top:10px;padding:10px"><div class="muted">📁 '+esc(x.folder)+' · '+esc(x.name)+(sd?' · <b>สแกนวันที่ '+sd.d+' '+TH_MS[sd.m-1]+' '+sd.y+'</b>':'')+'</div>'+
   '<div id="rvstamp" style="margin-top:6px"></div>'+'<div class="pvbox" id="rvprev" style="margin-top:6px"><div class="muted center">กำลังโหลดภาพหนังสือ…</div></div></div>'+
   '<div class="card" style="padding:10px">'+
-  (d?'<div style="background:#eef9ee;padding:10px;border-radius:10px;margin-bottom:8px">'+(d==='ไม่ใช่'?'✖ ตอบแล้ว: ไม่ใช่หนังสือรับ-ส่ง':'✅ ผูกกับ '+esc(d)+' แล้ว')+' <button class="btn gray" style="padding:5px 10px;margin-left:6px" onclick="rvUndo()">ย้อนแก้</button></div>':
+  (d?'<div style="background:#eef9ee;padding:10px;border-radius:10px;margin-bottom:8px">'+(d==='ไม่ใช่'?'✖ ตอบแล้ว: ไม่ใช่หนังสือรับ-ส่ง':d.indexOf('⏳')===0?'⏳ กำลังบันทึก '+esc(d.slice(2))+' …':'✅ ผูกกับ '+esc(d)+' แล้ว')+(d.indexOf('⏳')===0?'':' <button class="btn gray" style="padding:5px 10px;margin-left:6px" onclick="rvUndo()">ย้อนแก้</button>')+'</div>':
   '<div class="muted" style="margin-bottom:4px">ดูภาพด้านบน แล้วแตะเรื่องที่ตรง (เทียบ ที่/วันที่/จาก)</div>'+(x.opts.length?rvRank(x).map(function(r){var o=r.o;
-    return'<button class="btn full" style="text-align:left;margin:5px 0;padding:8px 10px;background:#fff;color:#333;border:'+(r.mk===2?'3px solid #2e9d5b':r.mk===1?'3px solid #e09a2b':'2px solid #f3b6cc')+'" onclick="rvPick('+r.k+')"><b>'+esc(o.no)+'</b> '+esc(o.subject)+
+    return'<button class="btn full rvopt" style="text-align:left;margin:5px 0;padding:8px 10px;background:#fff;color:#333;border:'+(r.mk===2?'3px solid #2e9d5b':r.mk===1?'3px solid #e09a2b':'2px solid #f3b6cc')+'" data-k="'+r.k+'" onclick="rvSel('+r.k+')"><b>'+esc(o.no)+'</b> '+esc(o.subject)+
     '<div class="muted" style="font-size:13px">'+[o.ref?'ที่ '+esc(o.ref):'',o.day?'รับ '+esc(o.day):'',o.who?'จาก '+esc(o.who):''].filter(String).join(' · ')+'</div>'+
     '<div style="font-size:13px;color:'+(r.mk===2?'#2e7d4f':r.mk===1||r.g?'#b26a00':'#888')+(r.mk?';font-weight:600':'')+'">'+r.lab+'</div></button>'}).join(''):'<div class="muted">ระบบหาเรื่องที่ใกล้เคียงไม่เจอ</div>')+
-  '<div class="row" style="gap:6px;margin-top:8px"><input id="rvno" placeholder="หรือพิมพ์เลข เช่น วท 123/69" style="flex:1"><button class="btn" style="flex:none" onclick="rvPick(-1)">ผูก</button></div>'+
-  '<button class="btn full gray" style="margin-top:8px" onclick="rvPick(-2)">✖ ไม่ใช่หนังสือรับ-ส่ง</button>')+
+  '<div class="row" style="gap:6px;margin-top:8px"><input id="rvno" placeholder="หรือพิมพ์เลข เช่น วท 123/69" style="flex:1"><button class="btn" style="flex:none" onclick="rvSel(-1)">เลือก</button></div>'+
+  '<button class="btn full gray" style="margin-top:8px" onclick="rvSel(-2)">✖ ไม่ใช่หนังสือรับ-ส่ง</button><div id="rvcf"></div>')+
   '<div class="row" style="gap:6px;margin-top:10px"><button class="btn gray" style="flex:1" onclick="S.rv.i--;rvShow()" '+(R.i?'':'disabled')+'>‹ ย้อน</button><button class="btn gray" style="flex:1" onclick="S.rv.i++;rvShow()" '+(R.i<l.length-1?'':'disabled')+'>ข้าม ›</button></div></div>'+rvNsCard();
   $('main').innerHTML=h;scrollTo(0,0);var v=S.v;
-  run('rawFile',S.token,x.id).then(function(f){var el=$('rvprev');if(!el||v!==S.v)return;var fl=fileFromB64(f);rvStamp(fl);return viewFile(fl,el)}).catch(function(e){var el=$('rvprev');if(el)el.innerHTML='<div class="muted">เปิดไฟล์ไม่ได้: '+esc(e.message||e)+'</div>'})}
+  rvSelClr();rvFile(x.id).then(function(f){var el=$('rvprev');if(!el||v!==S.v)return;var fl=fileFromB64(f);rvStamp(fl);return viewFile(fl,el)}).catch(function(e){var el=$('rvprev');if(el)el.innerHTML='<div class="muted">เปิดไฟล์ไม่ได้: '+esc(e.message||e)+'</div>'});rvPrefetch()}
+// พี่ทัก 30 ธ.ค. 69 "ระบบช้ามาก": เก็บไฟล์ที่โหลดแล้ว + โหลดไฟล์ถัดไปรอไว้ระหว่างพี่ดูไฟล์นี้
+var RV_FC={},RV_FO=[];
+function rvFile(id){if(!RV_FC[id]){RV_FC[id]=run('rawFile',S.token,id).catch(function(e){delete RV_FC[id];throw e});RV_FO.push(id);while(RV_FO.length>6)delete RV_FC[RV_FO.shift()]}return RV_FC[id]}
+function rvPrefetch(){var R=S.rv;if(!R)return;for(var j=R.i+1,n=0;j<R.l.length&&n<2;j++)if(!R.done[R.l[j].row]){rvFile(R.l[j].id).catch(function(){});n++}}
+// พี่สั่ง 30 ธ.ค. 69: แตะตัวเลือก = แค่เลือก ยังไม่ผูก ต้องกดยืนยันก่อน กันกดผิด
+function rvSelClr(){S.rv.sel=null;var c=$('rvcf');if(c)c.innerHTML=''}
+function rvSel(k){var R=S.rv,x=R.l[R.i],c=k===-2?'ไม่ใช่':k===-1?($('rvno').value||'').trim():x.opts[k].no;if(!c)return toast('พิมพ์เลขก่อน');
+  if(k===-1&&!/^(อวท|วท)\s*\d+\s*\/\s*\d{2}$/.test(c))return toast('พิมพ์แบบ วท 123/69');
+  R.sel={k:k,c:c};document.querySelectorAll('.rvopt').forEach(function(b){var on=+b.dataset.k===k;b.style.background=on?'#fff4c2':'#fff';b.style.boxShadow=on?'0 0 0 3px #f2b705':''});
+  var box=$('rvcf');box.innerHTML='<div style="position:sticky;bottom:8px;margin-top:10px;background:#fffbe6;border:2px solid #f2b705;border-radius:12px;padding:10px;z-index:5">'+
+    '<div style="margin-bottom:8px">'+(c==='ไม่ใช่'?'จะบันทึกว่า <b>ไม่ใช่หนังสือรับ-ส่ง</b>':'จะผูกไฟล์นี้กับ <b>'+esc(c)+'</b>')+' ถูกต้องไหม?</div>'+
+    '<div class="row" style="gap:6px"><button class="btn gray" style="flex:1" onclick="rvSelClr();rvShowSel()">ยกเลิก</button><button class="btn" style="flex:2;background:#2e9d5b" onclick="rvPick()">✅ ยืนยัน</button></div></div>';
+  box.scrollIntoView({block:'nearest',behavior:'smooth'})}
+function rvShowSel(){document.querySelectorAll('.rvopt').forEach(function(b){b.style.background='#fff';b.style.boxShadow=''})}
 // ภาพขยายมุมซ้ายบน (ตรายางรับของกลุ่มงาน = หลักฐานที่แน่ที่สุด)
 function rvStamp(file){var box=$('rvstamp');if(!box||!/pdf/i.test(file.type||file.name))return;
   Promise.all([pdfLib(),file.arrayBuffer()]).then(function(r){return r[0].getDocument({data:new Uint8Array(r[1])}).promise}).then(function(doc){return doc.getPage(1)}).then(function(pg){
@@ -363,8 +377,10 @@ function rvDoneList(){nv();load();run('reviewDone',S.token).then(function(l){S.r
 function rvDoneUndo(i){var x=S.rvd[i];if(!confirm('ถอด '+x.name+' ออกจาก '+x.ans+' แล้วกลับไปเลือกใหม่?'))return;toast('กำลังย้อน…');
   run('reviewUndo',S.token,x.row).then(function(){toast('ย้อนแล้ว เลือกใหม่ได้');nv();load();return run('reviewList',S.token).then(function(l){S.rv={l:l,i:Math.max(0,l.findIndex(function(y){return y.row===x.row})),done:{}};rvShow()})}).catch(err)}
 function rvNext(){var R=S.rv;for(var j=R.i+1;j<R.l.length;j++)if(!R.done[R.l[j].row]){R.i=j;return rvShow()}for(j=0;j<R.l.length;j++)if(!R.done[R.l[j].row]){R.i=j;return rvShow()}rvShow()}
-function rvPick(k){var R=S.rv,x=R.l[R.i],c=k===-2?'ไม่ใช่':k===-1?($('rvno').value||'').trim():x.opts[k].no;if(!c)return toast('พิมพ์เลขก่อน');toast('กำลังบันทึก…');
-  run('reviewPick',S.token,x.row,c).then(function(r){R.done[x.row]=r.st==='ข้าม'?'ไม่ใช่':r.no;toast(r.st==='ข้าม'?'บันทึกแล้ว: ไม่ใช่หนังสือรับ-ส่ง':'ผูกกับ '+r.no+' แล้ว');rvNext()}).catch(err)}
+function rvPick(){var R=S.rv,x=R.l[R.i],sl=R.sel;if(!sl)return toast('แตะเลือกก่อน');var c=sl.c;R.sel=null;
+  R.done[x.row]=c==='ไม่ใช่'?'ไม่ใช่':'⏳ '+c;R.wait=(R.wait||0)+1;toast('กำลังบันทึก '+(c==='ไม่ใช่'?'ไม่ใช่หนังสือรับ-ส่ง':c)+' ไปไฟล์ถัดไปได้เลย');rvNext();
+  run('reviewPick',S.token,x.row,c).then(function(r){R.wait--;R.done[x.row]=r.st==='ข้าม'?'ไม่ใช่':r.no;toast(r.st==='ข้าม'?'บันทึกแล้ว: ไม่ใช่หนังสือรับ-ส่ง':'ผูกกับ '+r.no+' แล้ว')})
+  .catch(function(e){R.wait--;delete R.done[x.row];toastStick('บันทึกไม่สำเร็จ ('+x.name+'): '+(e.message||e)+' — ไฟล์นี้กลับไปให้เลือกใหม่');if(S.rv===R&&R.l[R.i]&&R.l[R.i].row===x.row)rvShow()})}
 function rvUndo(){var R=S.rv,x=R.l[R.i];toast('กำลังย้อน…');run('reviewUndo',S.token,x.row).then(function(){delete R.done[x.row];toast('ย้อนแล้ว เลือกใหม่ได้');rvShow()}).catch(err)}
 /* ---------- จองเลข: เจ้าหน้าที่ขอ → ธุรการยืนยัน (พี่สั่ง 30 ธ.ค. 69) ---------- */
 function kname(k){return k==='in'?'วท (รับ)':'อวท (ส่ง)'}
