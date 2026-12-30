@@ -312,8 +312,23 @@ function readUp(inp){var f=inp&&inp.files&&inp.files[0];if(!f)return Promise.res
 function doHand(key,accept){var a={to:accept?'':($('hoTo')?$('hoTo').value:''),accept:!!accept,note:$('hoNote').value};
   if(!accept&&!a.to)return toast('เลือกชื่อคนที่จะส่งต่อก่อน');toast('กำลังบันทึก…');
   readUp($('hoFile')).then(function(ph){return run('handoff',S.token,key,a,ph)}).then(function(){toast('บันทึกแล้ว');openRec(key)}).catch(err)}
-function showPrev(id,i){var el=$('pv'+(i||0))||$('pv');el.innerHTML='<div class="muted center">กำลังโหลดภาพ…</div>';
-  run('preview',S.token,id).then(function(src){if(!document.body.contains(el))return;el.innerHTML=src?'<img class="prev" src="'+src+'">':'<div class="muted">ยังแสดงภาพไม่ได้</div>'}).catch(err)}
+// ดูไฟล์ครบทุกหน้าในแอป (PDF วาดเป็นภาพทีละหน้าด้วย PDF.js ที่เก็บในแอปเอง) — พี่ขอ 30 ธ.ค. 69
+var PDFJS=null;function pdfLib(){if(!PDFJS)PDFJS=import('./pdfjs/pdf.min.mjs').then(function(m){m.GlobalWorkerOptions.workerSrc=new URL('./pdfjs/pdf.worker.min.mjs',location.href).href;return m});return PDFJS}
+function viewFile(file,el){if(!document.body.contains(el))return Promise.resolve();
+  if(!/pdf/i.test(file.type||file.name)){el.innerHTML='<img class="prev" src="'+URL.createObjectURL(file)+'">';return Promise.resolve()}
+  el.innerHTML='<div class="muted center">กำลังเปิดไฟล์…</div>';
+  return Promise.all([pdfLib(),file.arrayBuffer()]).then(function(r){return r[0].getDocument({data:new Uint8Array(r[1])}).promise}).then(function(doc){
+    el.innerHTML='<div class="muted" style="margin:4px 0">ทั้งหมด '+doc.numPages+' หน้า เลื่อนลงเพื่อดูต่อ</div>';var w=Math.max(300,el.clientWidth||600),dpr=Math.min(2,window.devicePixelRatio||1),p=Promise.resolve();
+    for(var n=1;n<=doc.numPages;n++)(function(n){p=p.then(function(){if(!document.body.contains(el))return;return doc.getPage(n).then(function(pg){
+      var v0=pg.getViewport({scale:1}),vp=pg.getViewport({scale:w*dpr/v0.width}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;c.className='prev';c.style.marginTop='6px';
+      var cap=document.createElement('div');cap.className='muted';cap.textContent='หน้า '+n+'/'+doc.numPages;el.appendChild(cap);el.appendChild(c);
+      return pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise})})})(n);
+    return p}).catch(function(e){el.innerHTML='<div class="muted">เปิดไฟล์ในแอปไม่ได้ ('+esc(e&&e.message||e)+') ลองกด ⬇️ ดาวน์โหลด</div>'})}
+function showPrev(id,i){i=i||0;var el=$('pv'+i)||$('pv');
+  if(el._open){el.innerHTML='';el._open=0;return}el._open=1;el.innerHTML='<div class="muted center">กำลังโหลดไฟล์…</div>';
+  var get=S.rec&&S.rec.rec?fileGet(S.rec.rec._key,i):run('rawFile',S.token,id).then(fileFromB64);
+  get.then(function(f){return viewFile(f,el)}).catch(err)}
+function fileFromB64(f){var bin=atob(f.b64),u8=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);return new File([u8],f.name||'scan.pdf',{type:f.mime})}
 function doAct(key){var a={to:$('acTo').value,status:$('acSt').value,note:$('acNote').value,cc:$('acCc').value,other:$('acOther').value,dest:$('acDest')?$('acDest').value:''};
   var hasFile=$('acFile')&&$('acFile').files.length;toast('กำลังบันทึก…');
   var p=(a.to||a.status||a.note||a.cc||a.other||a.dest)?run('act',S.token,key,a):Promise.resolve();
@@ -364,7 +379,8 @@ function showForm(kind,pre,fileId){
     var h='<div class="card" style="background:#eef6ff;margin:8px 0"><label>🔢 เลขบนตราปั๊ม <span class="muted">ระบบเติมเลขถัดไปให้ ถ้าเขียนบนกระดาษเป็นเลขอื่นให้แก้ให้ตรงกระดาษ</span></label><div class="row" style="align-items:center;gap:6px"><b>'+esc(r.prefix||(kind==='in'?'วท':'อวท'))+'</b><input id="f_seq" inputmode="numeric" style="max-width:120px" value="'+((pre&&pre._seq)||r.next||'')+'">'+((pre&&pre._seq)?'<span class="muted">อ่านจากชื่อไฟล์/ตรา</span>':'')+'</div></div>';
     if(!l.length){b.innerHTML=r.next?h:'';return}
     b.innerHTML=h+'<div class="card" style="background:#fffbea;margin:8px 0"><label>📎 หนังสือย้อนวันที่? ใช้เลขเผื่อ/เลขที่ข้ามไว้</label><select id="f_spare"><option value="">ไม่ใช้ ออกเลขใหม่ตามปกติ</option>'+l.map(function(x){return'<option value="'+esc(x.key||('seq:'+x.seq))+'">'+esc(x.no)+(x.day?' (เลขเผื่อของ '+esc(x.day)+')':' (เลขว่างที่ข้ามไว้)')+'</option>'}).join('')+'</select></div>'}).catch(function(){});
-  if(fileId)run('preview',S.token,fileId).then(function(src){if(!$('qprev'))return;$('qprev').innerHTML=src?'<img class="prev" src="'+src+'">':'<div class="muted">ยังแสดงภาพไม่ได้ (ไฟล์เพิ่งเข้า ลองใหม่ภายหลัง)</div>'});
+  if(fileId){run('preview',S.token,fileId).then(function(src){if(!$('qprev')||$('qprev')._full)return;$('qprev').innerHTML=src?'<img class="prev" src="'+src+'"><div class="muted center">กำลังโหลดหน้าอื่น…</div>':'<div class="muted">กำลังโหลดไฟล์…</div>'});
+    run('rawFile',S.token,fileId).then(function(f){var el=$('qprev');if(!el)return;el._full=1;return viewFile(fileFromB64(f),el)}).catch(function(){})}
 }
 function saveNew(kind,fileId){var d=collect(kind,false);var sv=$('f_spare')&&$('f_spare').value;if(sv&&sv.indexOf('seq:')===0)d.seq=sv.slice(4);else if(sv)d.spare=sv;else if($('f_seq')&&$('f_seq').value)d.seq=$('f_seq').value;if(!d['เรื่อง'])return toast('กรุณากรอกเรื่อง');
   run('createRecord',S.token,d,fileId||null).then(function(r){toast('บันทึกแล้ว เลข '+r.no);S.pre=null;
