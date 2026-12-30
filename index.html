@@ -118,14 +118,23 @@ var API='https://script.google.com/macros/s/AKfycbzAUkefoQtT8eduXIiFvbpYWXO9YpyE
 function shareFile_(f){var ext=((f.name||'').match(/\.([a-z0-9]{2,4})$/i)||[,'pdf'])[1].toLowerCase();
   var mt={pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png'}[ext]||f.type||'application/pdf';
   var nm=(f.name||'').replace(/\.[^.]*$/,'').replace(/วท/g,'WT').replace(/อWT/g,'OWT').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'')||'scan';
+  if(IOS_)return new File([f],f.name||('scan.'+ext),{type:mt}); // iPhone รับชื่อไทยได้ ใช้ชื่อตามแบบที่พี่กำหนด
   return new File([f],'saraban-'+nm+'.'+ext,{type:mt})}
+var IOS_=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+// ดูไฟล์ในแอป (ไม่เปิดหน้า blob: เพราะ iPhone แชร์ต่อจากหน้านั้นจะมีลิงก์ blob ติดไปใน LINE)
+function fileOverlay_(file){var o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:20;background:#fdf5f8;overflow:auto;padding:10px';
+  o.innerHTML='<div style="position:sticky;top:0;display:flex;gap:8px;margin-bottom:8px"><button class="btn gray" style="flex:1">✖ ปิด</button><button class="btn" style="flex:1">📄 ส่ง PDF</button></div><div class="card"><div class="muted center">กำลังเปิดไฟล์…</div></div>';
+  document.body.appendChild(o);var b=o.querySelectorAll('button');b[0].onclick=function(){o.remove()};b[1].onclick=function(){fileGo(file,'share',b[1])};
+  viewFile(file,o.querySelector('.card')).catch(function(){})}
 function fileGo(file,mode,btn){var name=file.name;
-  if(mode==='view'){var w=window.open(URL.createObjectURL(file),'_blank');if(w)return;}
+  if(mode==='view')return fileOverlay_(file);
+  if(mode==='dl'&&IOS_&&navigator.canShare&&navigator.canShare({files:[shareFile_(file)]}))mode='share'; // iPhone: ดาวน์โหลด = หน้าแชร์ (มี "บันทึกไปยังไฟล์") แทนเปิดหน้า blob:
   if(mode==='share'){var sf=shareFile_(file);
    if(navigator.canShare&&navigator.canShare({files:[sf]})){navigator.share({files:[sf]}).catch(function(e){
       if(e&&e.name==='AbortError')return; // ผู้ใช้กดยกเลิกเอง
       var why=(e&&e.name||'')+' '+(e&&e.message||'');
       if(e&&e.name==='NotAllowedError'&&btn&&!btn._again){btn._again=1;btn.textContent='📄 แตะอีกครั้งเพื่อส่งไฟล์';return}
+      if(IOS_){toastStick('ส่งไฟล์ไม่ได้ ('+why.trim().slice(0,80)+') ลองแตะ 📄 PDF อีกครั้ง');return}
       toastStick('ส่งไฟล์ตรงไม่ได้ ('+why.trim().slice(0,80)+' · '+navigator.userAgent.replace(/^.*?\(/,'').slice(0,60)+') ดาวน์โหลดให้แทน แนะนำใช้ปุ่ม 💬 ส่งเข้า LINE');fileGo(file,'dl')});return;}}
   if(mode==='share')toast('เครื่องนี้ส่งต่อตรงไม่ได้ ดาวน์โหลดให้แทน แล้วแนบไฟล์ใน LINE ได้');
   var a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();
