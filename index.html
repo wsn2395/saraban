@@ -457,6 +457,7 @@ function collect(kind,isEdit){var ks=kind==='in'?['วันที่รับ',
   var d={kind:kind};ks.forEach(function(k){var e=$('f_'+k);if(e)d[k]=e.value});return d;}
 function showForm(kind,pre,fileId){
   var h='<div class="chips">'+[['in','📥 หนังสือรับ'],['out','📤 หนังสือส่ง']].map(function(c){return'<button class="'+(kind===c[0]?'on':'')+'" onclick="showForm(\''+c[0]+'\','+(pre?'S.pre':'null')+','+(fileId?'\''+fileId+'\'':'null')+')">'+c[1]+'</button>'}).join('')+'</div>';
+  if(fileId)h='<button class="btn gray" onclick="go(\'queue\')">‹ กลับไปรอตรวจ (ไม่บันทึก)</button>'+h;
   var fm='<div class="card">'+formHtml(kind,pre,false)+'<div id="spareBox"></div><button class="btn full green" onclick="saveNew(\''+kind+'\','+(fileId?'\''+fileId+'\'':'null')+')">💾 บันทึก + ออกเลข'+(kind==='in'?'รับ':'ส่ง')+'</button></div>';
   var tx=(pre&&pre._text)?'<div class="card"><h3>ข้อความที่ระบบอ่านได้</h3><pre>'+esc(pre._text)+'</pre></div>':'';
   if(fileId)h+='<div class="split"><div class="card" id="qprev"><div class="muted center">กำลังโหลดภาพหน้าแรก…</div></div><div>'+fm+tx+'</div></div>';
@@ -562,7 +563,7 @@ function renderQ(){var q=S.queue;
     '<div class="muted" style="margin-top:6px">หรือวางไฟล์ในโฟลเดอร์ Drive "1 สแกนหนังสือรับ" / "2 สแกนหนังสือส่ง" ระบบจะอ่านให้ทุก 10 นาที หรือกดปุ่มด้านล่างให้อ่านทันที<br>วางรวมโฟลเดอร์เดียวก็ได้ ระบบดูจากหัวหนังสือว่าเป็นรับหรือส่ง ถ้าเดาผิดกด ⇄ สลับได้</div><button class="btn full" id="scanNowBtn" onclick="scanNow()" style="margin-top:8px">⚡ สแกนล็อตนี้เสร็จแล้ว อ่านไฟล์ใน Drive ทันที</button></div>';
   h+='<div class="card"><h3>รอตรวจ '+q.length+' ไฟล์</h3>'+(q.length?q.map(function(x,i){return'<div class="item"><div onclick="openQ('+i+')"><span class="tag" style="background:'+(x.kind==='in'?'#e3f0ff':'#fff1d6')+'">'+(x.kind==='in'?'📥 รับ':'📤 ส่ง')+'</span><b>'+esc(x.subject||'(อ่านเรื่องไม่ได้)')+'</b>'+
     '<div class="muted">'+esc(x.docNo||'-')+' · '+esc(x.docDate||'-')+' · '+esc(x.from||x.to||'-')+'</div><div class="muted">'+esc(x.name)+' · เข้า '+esc(x.time)+'</div></div>'+
-    qMatch(x,i)+'<div class="row" style="margin-top:6px"><button class="btn" onclick="openQ('+i+')">ตรวจ + ลงทะเบียน</button><button class="btn gray" onclick="swapQ('+i+')">⇄ เป็น'+(x.kind==='in'?'ส่ง':'รับ')+'</button><button class="btn gray" onclick="discardQ('+i+')">ไม่ลงทะเบียน</button></div></div>'}).join(''):'<div class="muted">ไม่มีไฟล์รอตรวจ</div>')+'</div>';
+    qMatch(x,i)+'<div class="row" style="margin-top:6px"><button class="btn" onclick="openQ('+i+')">ตรวจ + ลงทะเบียน</button><button class="btn gray" onclick="swapQ('+i+')">⇄ เป็น'+(x.kind==='in'?'ส่ง':'รับ')+'</button><button class="btn gray" onclick="discardQ('+i+')">✖ ยกเลิก</button></div></div>'}).join(''):'<div class="muted">ไม่มีไฟล์รอตรวจ</div>')+'</div>';
   $('main').innerHTML=h;}
 function qMatch(x,i){var m=x.match||{};
   if(m.key)return'<div class="whobox" style="margin-top:6px">🔗 <b>ตรงกับเรื่อง '+esc(m.no)+'</b> '+esc(m.subject||'')+'<div class="muted">ตัวเรื่องอยู่ที่ '+esc(m.at||'-')+(m.hasScan?' · มีสแกนแล้ว (จะเก็บเป็นไฟล์เพิ่ม)':' · ยังไม่มีสแกน')+'</div>'+
@@ -576,8 +577,10 @@ function openQ(i){var x=S.queue[i];
     {'เลขอื่น':x.other||'','เลขที่หนังสือ':x.docNo,'ลงวันที่':x.docDate,'ถึง':x.to,'เรื่อง':x.subject,_text:x.text};
   S.pre._seq=x.seq||'';showForm(x.kind,S.pre,x.fileId);}
 function swapQ(i){var x=S.queue[i];x.kind=x.kind==='in'?'out':'in';renderQ()}
-function discardQ(i){var x=S.queue[i];if(!confirm('ไม่ลงทะเบียนไฟล์นี้?'))return;
-  run('queueDiscard',S.token,x.fileId).then(function(){toast('นำออกจากคิวแล้ว');showQueue()}).catch(err)}
+// พี่สั่ง 30 ธ.ค. 69: ยกเลิกไฟล์ที่สแกนผิด/ซ้ำ (ไม่ลบไฟล์ ไม่ออกเลข กู้คืนได้)
+function discardQ(i){var x=S.queue[i];if(!confirm('ยกเลิกไฟล์นี้ออกจากคิว?\n(ไม่ลบไฟล์ ไม่ออกเลข กู้คืนได้)'))return;
+  run('queueCancel',S.token,x.fileId).then(function(){showQueue();var t=$('toast');clearTimeout(t._h);t.innerHTML='';var sp=document.createElement('span');sp.textContent='ยกเลิกแล้ว  ';var b=document.createElement('b');b.textContent='↩ กู้คืน';b.style.cursor='pointer';
+    b.onclick=function(){t.style.display='none';run('queueRestore',S.token,x.fileId).then(function(){toast('กู้คืนแล้ว');showQueue()}).catch(err)};t.appendChild(sp);t.appendChild(b);t.style.display='block';t._h=setTimeout(function(){t.style.display='none'},10000)}).catch(err)}
 function doUpload(){var fs=$('upFile').files,kind=$('upKind').value;if(!fs.length)return toast('เลือกไฟล์ก่อน');
   var arr=[].slice.call(fs),n=0;toast('กำลังส่ง '+arr.length+' ไฟล์…');
   (function next(){if(!arr.length){toast('อ่านเสร็จ '+n+' ไฟล์');showQueue();return;}
