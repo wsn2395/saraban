@@ -148,14 +148,14 @@ function thFullDate_(v){var t=String(v||'').replace(/\s+/g,' ').trim();if(!t)ret
   var y=m[3].length===2?'25'+m[3]:m[3];return (+m[1])+' '+F[k]+' '+y}
 function shareData_(sf){var d={files:[sf]};if(IOS_){var o=S.rec&&S.rec.rec;d.title=o?sendLine_(o):sf.name.replace(/\.pdf$/i,'')}return d}
 function fileGo(file,mode,btn){var name=file.name;
-  if(mode==='share'&&SAMSUNG_&&/pdf/i.test(file.type||file.name))return samsungBox_(file);
+  if(mode==='share'&&SAMSUNG_&&/pdf/i.test(file.type||file.name)){toastStick('กำลังเปิดเรื่องนี้ใน Chrome (เบราว์เซอร์ Samsung ส่ง PDF ไม่ได้) ถ้าไม่เปิด ให้กด ⬇️ ดาวน์โหลด แล้วแนบในแชต LINE');location.href=chromeUrl_();return}
   if(mode==='view')return fileOverlay_(file);
   if(mode==='dl'&&IOS_&&navigator.canShare&&navigator.canShare({files:[shareFile_(file)]}))mode='share'; // iPhone: ดาวน์โหลด = หน้าแชร์ (มี "บันทึกไปยังไฟล์") แทนเปิดหน้า blob:
   if(mode==='share'){var sf=shareFile_(file);
    if(navigator.canShare&&navigator.canShare({files:[sf]})){navigator.share(shareData_(sf)).catch(function(e){
       if(e&&e.name==='AbortError')return; // ผู้ใช้กดยกเลิกเอง
       var why=(e&&e.name||'')+' '+(e&&e.message||'');
-      if(e&&e.name==='NotAllowedError'&&btn&&!btn._again){btn._again=1;btn.textContent='📄 แตะอีกครั้งเพื่อส่งไฟล์';return}
+      if(e&&e.name==='NotAllowedError'&&btn&&!btn._again){btn._again=1;btn.textContent='💬 แตะอีกครั้งเพื่อส่ง';return}
       if(IOS_){toastStick('ส่งไฟล์ไม่ได้ ('+why.trim().slice(0,80)+') ลองแตะ 📄 PDF อีกครั้ง');return}
       toastStick('ส่งไฟล์ตรงไม่ได้ ('+why.trim().slice(0,80)+' · '+navigator.userAgent.replace(/^.*?\(/,'').slice(0,60)+') ดาวน์โหลดให้แทน แนะนำใช้ปุ่ม 💬 ส่งเข้า LINE');fileGo(file,'dl')});return;}}
   if(mode==='share')toast('เครื่องนี้ส่งต่อตรงไม่ได้ ดาวน์โหลดให้แทน แล้วแนบไฟล์ใน LINE ได้');
@@ -365,10 +365,8 @@ function openRec(key){var v=nv();load();S.fcs={};S.fcr={};run('getRecord',S.toke
     '<div style="font-size:17px;margin:6px 0 10px">'+esc(o['เรื่อง'])+'</div><div class="kv">'+keys.map(function(k){return o[k]?'<div>'+lbl(k)+'</div><div>'+esc(o[k])+'</div>':''}).join('')+'</div>'+
     (!d.old&&o['อยู่ที่']?'<div class="whobox"><div>📌 <b>ตัวเรื่องจริงอยู่ที่</b> '+esc(o['อยู่ที่'])+'</div>'+(o['สำเนาถึง']?'<div>📑 <b>สำเนาให้</b> '+esc(o['สำเนาถึง'])+' <span class="muted">(รับทราบ/ร่วมดำเนินการ ไม่ใช่ตัวเรื่อง)</span></div>':'')+'</div>':'')+
     (o._late?'<div style="margin-top:8px"><span class="tag late">เกินกำหนด</span></div>':'')+
-    (o._noScan?'<div style="margin-top:8px"><span class="tag late">📷 ยังไม่มีสแกน</span></div>':'')+
-    '<a class="btn full" style="display:block;text-align:center;text-decoration:none;margin-top:10px;background:#06c755;color:#fff" href="'+esc(lineShare_(o))+'" target="_blank" rel="noopener">💬 ส่งเข้า LINE</a>'+
-    '<div class="muted" style="font-size:13px;margin-top:4px">ส่งเลข เรื่อง และลิงก์เปิดเรื่องนี้ คนรับต้องเข้าระบบก่อนจึงเห็น</div>';
-  if(files.length){h+='<div style="margin-top:10px"><b>📎 ไฟล์ในเรื่องนี้ ('+files.length+')</b></div>'+files.map(function(id,i){return'<div class="row" style="margin-top:6px;align-items:center"><span style="min-width:64px">ไฟล์ที่ '+(i+1)+'</span><button class="btn" onclick="fileAct(\''+k+'\',\'dl\',this,'+i+')">⬇️ ดาวน์โหลด</button><button class="btn" onclick="fileAct(\''+k+'\',\'share\',this,'+i+')">📄 PDF</button><button class="btn gray" onclick="showPrev(\''+esc(id)+'\','+i+')">👁</button></div><div id="pv'+i+'"></div>'}).join('')+'<div class="muted" style="font-size:13px;margin-top:6px">ส่งให้คนนอก: กด ⬇️ ดาวน์โหลด แล้วในห้องแชต LINE กด ＋ เลือก "ไฟล์" แล้วเลือกไฟล์ที่เพิ่งโหลด</div>';}
+    (o._noScan?'<div style="margin-top:8px"><span class="tag late">📷 ยังไม่มีสแกน</span></div>':'');
+  if(files.length){h+='<div style="margin-top:10px"><b>📎 ไฟล์ในเรื่องนี้ ('+files.length+')</b></div>'+files.map(function(id,i){return'<div style="margin-top:8px"><button class="btn full" style="background:#06c755;color:#fff;font-size:17px" onclick="fileAct(\''+k+'\',\'share\',this,'+i+')">💬 ส่ง PDF เข้า LINE'+(files.length>1?' (ไฟล์ที่ '+(i+1)+')':'')+'</button><div class="row" style="margin-top:6px"><button class="btn gray" style="flex:1" onclick="fileAct(\''+k+'\',\'dl\',this,'+i+')">⬇️ ดาวน์โหลด</button><button class="btn gray" style="flex:1" onclick="showPrev(\''+esc(id)+'\','+i+')">👁 ดูไฟล์</button></div></div><div id="pv'+i+'"></div>'}).join('');}
   if(d.fileUrl)h+='<a class="btn gray full" style="text-align:center;text-decoration:none;margin-top:8px" target="_blank" href="'+esc(d.fileUrl)+'">📄 เปิดไฟล์สแกนหลัก</a>';
   if(d.canEdit)h+='<button class="btn gray full" onclick="editRec(\''+k+'\')">✏️ แก้ไขข้อมูล</button>';
   h+='</div>';
