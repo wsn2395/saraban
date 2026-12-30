@@ -222,7 +222,7 @@ function go(tab){S.tab=tab;nv();[].forEach.call(document.querySelectorAll('nav b
 function list(items,empty){if(!items.length)return'<div class="muted">'+(empty||'ไม่มี')+'</div>';
   return items.map(function(o){return'<div class="item" onclick="openRec(\''+esc(o.key)+'\')"><span class="no">'+esc(o.no)+'</span> <span class="muted">'+esc(o.date)+(o.other?' · '+esc(o.other):'')+'</span><div class="sub">'+esc(o.subject)+'</div>'+
     '<div class="muted">'+(o.kind==='in'?'จาก ':'ถึง ')+esc(o.kind==='in'?o.from:o.to)+' · 📌 '+esc(o.at||'-')+(o.cc?' · 📑 สำเนา '+esc(o.cc):'')+'</div>'+
-    '<div>'+(o.noScan?'<span class="tag late">📷 รอสแกน</span>':'')+(o.why?'<span class="tag late">⚠ '+esc(o.why)+(o.days?' · '+o.days+' วัน':'')+'</span>':'')+(o.late?'<span class="tag late">เกินกำหนด '+esc(o.due)+'</span>':'')+(o.urgent&&o.urgent!=='ปกติ'?'<span class="tag urg">'+esc(o.urgent)+'</span>':'')+
+    '<div>'+(o.file?'<span class="tag">📎 มีไฟล์</span>':'')+(o.noScan?'<span class="tag late">📷 รอสแกน</span>':'')+(o.why?'<span class="tag late">⚠ '+esc(o.why)+(o.days?' · '+o.days+' วัน':'')+'</span>':'')+(o.late?'<span class="tag late">เกินกำหนด '+esc(o.due)+'</span>':'')+(o.urgent&&o.urgent!=='ปกติ'?'<span class="tag urg">'+esc(o.urgent)+'</span>':'')+
     '<span class="tag'+(/เสร็จ|ส่งแล้ว|เวียน/.test(o.status)?' done':'')+'">'+esc(o.status)+'</span></div></div>'}).join('')}
 function showHome(){var c=cget('home'),v=S.v;if(c)renderHome(c);else load();
   run('home',S.token).then(function(h){cset('home',h);if(S.tab==='home'&&v===S.v)renderHome(h);}).catch(c?function(){}:err)}
@@ -258,7 +258,7 @@ function showSearch(){var f=S.search;
   $('main').innerHTML='<div class="card"><input id="sq" placeholder="พิมพ์ เลขรับ เลขหนังสือ เรื่อง หน่วยงาน ชื่อคน" value="'+esc(f.q)+'" onkeydown="if(event.key===\'Enter\')doSearch()">'+
   (!seeAll()?'':'<div class="chips">'+[[0,'ทุกเรื่อง'],[1,'👤 เกี่ยวกับฉัน']].map(function(c){return'<button class="'+(!!f.mine===!!c[0]?'on':'')+'" onclick="S.search.mine='+(c[0]?'true':'false')+';showSearch()">'+c[1]+'</button>'}).join('')+'</div>')+
   '<div class="chips" id="ck">'+[['','ทั้งหมด'],['in','รับ'],['out','ส่ง']].map(function(c){return'<button class="'+(f.kind===c[0]?'on':'')+'" onclick="S.search.kind=\''+c[0]+'\';showSearch()">'+c[1]+'</button>'}).join('')+'</div>'+
-  '<div class="chips">'+[['','ทุกสถานะ'],['open','ค้าง'],['late','เกินกำหนด'],['noscan','📷 รอสแกน'],['waitback','รอเรื่องกลับ'],['waitcopy','รอสำเนา'],['done','เสร็จแล้ว']].map(function(c){return'<button class="'+(f.state===c[0]?'on':'')+'" onclick="S.search.state=\''+c[0]+'\';showSearch()">'+c[1]+'</button>'}).join('')+'</div>'+
+  '<div class="chips">'+[['','ทุกสถานะ'],['open','ค้าง'],['late','เกินกำหนด'],['hasfile','📎 มีไฟล์'],['noscan','📷 รอสแกน'],['waitback','รอเรื่องกลับ'],['waitcopy','รอสำเนา'],['done','เสร็จแล้ว']].map(function(c){return'<button class="'+(f.state===c[0]?'on':'')+'" onclick="S.search.state=\''+c[0]+'\';showSearch()">'+c[1]+'</button>'}).join('')+'</div>'+
   (f.at?'<div class="chips"><button class="on" onclick="S.search.at=\'\';showSearch()">อยู่ที่ '+esc(f.at)+' ✕</button></div>':'')+
   '<button class="btn full" onclick="doSearch()">ค้นหา</button></div><div id="sr"></div>';
   doSearch();}
@@ -316,7 +316,7 @@ function doAct(key){var a={to:$('acTo').value,status:$('acSt').value,note:$('acN
 /* ---------- ฟอร์มลงทะเบียน / แก้ไข ---------- */
 var LBL={'เลขอื่น':'เลขอื่น (กอง/สำนัก)','เรื่องเดิม':'ต่อจากเรื่องเดิม','มอบให้':'มอบให้ (ผู้รับผิดชอบหลัก)','อยู่ที่':'ตัวเรื่องอยู่ที่','สำเนาถึง':'สำเนาให้'};
 function lbl(k){return LBL[k]||k}
-function fmtKey(k){var m=String(k||'').match(/^(in|out)\|(\d+)\|(\d+)$/);return m?(m[1]==='in'?'วท ':'อวท ')+m[3]+'/'+m[2]:(k||'')}
+function fmtKey(k){var m=String(k||'').match(/^o?(in|out)\|(\d+)\|([^|]+)$/);return m?(m[1]==='in'?'วท ':'อวท ')+m[3]+'/'+String(m[2]).slice(-2):(k||'')}
 function ccPicker(id,val){var a=String(val||'').split(/[,\/]+/).map(function(x){return x.trim()}).filter(String);
   return'<div class="ccp" id="'+id+'_w"><input type="hidden" id="'+id+'" value="'+esc(a.join(', '))+'"><span class="ccChips">'+a.map(function(n){return ccChip(id,n)}).join('')+'</span>'+
   '<input class="ccIn" list="dlTargets" placeholder="+ พิมพ์/เลือกชื่อ" onchange="ccAdd(\''+id+'\',this)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();ccAdd(\''+id+'\',this)}"></div>'}
