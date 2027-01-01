@@ -95,6 +95,47 @@ nav span{display:inline;font-size:18px}
 }
 .pvbox{max-height:52vh;overflow:auto;border:2px solid var(--pb);padding:8px}.pvbar{position:sticky;top:-8px;z-index:2;background:#fff;padding:4px 0}
 .stp{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid #f1d3df}.stp input[type=checkbox]{width:22px;height:22px;accent-color:var(--p);flex:none;margin:0}.stp span{flex:1}.stp input:not([type]){width:118px;margin:0;padding:6px 8px}.btn.sm{padding:6px 10px;font-size:14px}
+
+/* ===== ธีม (ครีเอทีฟ) ===== */
+body.th-night{--p:#ff6fb0;--p2:#b388ff;--p3:#7c5cff;--pl:#2a2350;--pl2:#221c40;--pl3:#2a2350;--pl4:#1b1f36;--pb:#4b3f8f;--pb2:#4b3f8f;--g1:#1b1440;--g3:#7c5cff;--bg:#0d1020;color:#e8ecf5;
+ background:radial-gradient(1px 1px at 20px 30px,#fff8,transparent),radial-gradient(1px 1px at 90px 120px,#fff6,transparent),radial-gradient(1.5px 1.5px at 160px 60px,#fff9,transparent),radial-gradient(1px 1px at 240px 170px,#fff5,transparent),linear-gradient(180deg,#0d1020,#161a35);background-size:260px 220px,260px 220px,260px 220px,260px 220px,100% 100%;background-attachment:fixed}
+body.th-night header,body.th-night .lgBn{background:linear-gradient(120deg,#1b1440,#3a1f7a 50%,#7c2b84);box-shadow:0 0 24px #7c5cff55}
+body.th-night .card,body.th-night .stat,body.th-night nav{background:#1a1f38;color:#e8ecf5;box-shadow:0 0 0 1px #2f3666,0 6px 20px #0008}
+body.th-night .btn{background:linear-gradient(135deg,#ff5fa2,#7c5cff);box-shadow:0 0 14px #ff5fa255}
+body.th-night .btn.gray,body.th-night .chips button{background:#262c4d;color:#e8ecf5;border-color:#3a4170}
+body.th-night input,body.th-night select,body.th-night textarea,body.th-night .ccp{background:#11152b;color:#e8ecf5;border-color:#3a4170}
+body.th-night .muted,body.th-night label,body.th-night .kv div:nth-child(odd),body.th-night nav button{color:#9aa6c8}
+body.th-night .item{border-color:#2a3056}body.th-night pre{background:#11152b;color:#e8ecf5}
+body.th-night [style*="background:#fff"]:not(.thsheet):not(.thsheet *){background:#1a1f38!important;color:#e8ecf5!important}
+body.th-night .pvbar{background:#1a1f38}body.th-night .chips button.on{background:linear-gradient(135deg,#ff5fa2,#7c5cff);border-color:#ff5fa2;color:#fff}
+
+body.th-ocean{--p:#0b5aa8;--p2:#1478d4;--p3:#3aa0f0;--pl:#dcecfb;--pl2:#eaf4fd;--pl3:#e3effb;--pl4:#f4f9fe;--pb:#a9cdf2;--pb2:#a9cdf2;--g1:#062a5e;--g3:#2f8fe0;--bg:#eef6fd;
+ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='40'%3E%3Cpath d='M0 20 Q15 8 30 20 T60 20 T90 20 T120 20' fill='none' stroke='%23cfe3f7' stroke-width='2'/%3E%3C/svg%3E"),#eef6fd}
+body.th-ocean header,body.th-ocean .lgBn{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='30' preserveAspectRatio='none'%3E%3Cpath d='M0 20 Q50 0 100 20 T200 20 V30 H0Z' fill='%23ffffff22'/%3E%3C/svg%3E") bottom/200px 18px repeat-x,linear-gradient(160deg,#062a5e,#0b5aa8 55%,#2f8fe0)}
+body.th-ocean .card,body.th-ocean .stat{border-radius:18px;box-shadow:0 6px 18px #0b5aa81f}
+body.th-ocean .btn{border-radius:24px;background:linear-gradient(135deg,#0b5aa8,#22a6e8)}
+
+body.th-thai{--p:#8e1b2c;--p2:#a52a3a;--p3:#c0392b;--pl:#f6ead0;--pl2:#faf2df;--pl3:#f6ead0;--pl4:#fdf8ec;--pb:#d9b870;--pb2:#d9b870;--g1:#5a0c18;--g3:#a52a3a;--bg:#fbf6ea;
+ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Cpath d='M22 6 L30 22 L22 38 L14 22Z' fill='none' stroke='%23ecdcb4' stroke-width='1.2'/%3E%3Ccircle cx='22' cy='22' r='2' fill='%23ecdcb4'/%3E%3C/svg%3E"),#fbf6ea}
+body.th-thai header,body.th-thai .lgBn{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E%3Cpath d='M18 3 L27 18 L18 33 L9 18Z' fill='none' stroke='%23e6c26a44' stroke-width='1.4'/%3E%3C/svg%3E"),linear-gradient(120deg,#5a0c18,#8e1b2c 60%,#a52a3a);border-bottom:4px solid #d4a63a}
+body.th-thai .card,body.th-thai .stat{border:1px solid #e3cc92;box-shadow:0 2px 0 #e9d8ab}
+body.th-thai h3,body.th-thai .stat b,body.th-thai .item .no{color:#8e1b2c}
+body.th-thai .btn{background:linear-gradient(135deg,#b8862b,#e0b64f);color:#3d1a06;text-shadow:none}
+body.th-thai .chips button.on{background:linear-gradient(135deg,#8e1b2c,#b8862b)}
+
+body.th-candy{--p:#8a4fd8;--p2:#a46ef0;--p3:#ff8fb8;--pl:#efe4ff;--pl2:#f6efff;--pl3:#f2e9ff;--pl4:#fcf9ff;--pb:#d7c0fb;--pb2:#d7c0fb;--g1:#9b6cf0;--g3:#ffb38a;--bg:#fff9fc;
+ background:radial-gradient(#f3dfff 2px,transparent 2.5px) 0 0/28px 28px,radial-gradient(#ffe0ec 2px,transparent 2.5px) 14px 14px/28px 28px,#fff9fc}
+body.th-candy header,body.th-candy .lgBn{background:linear-gradient(110deg,#9b6cf0,#ff8fb8 55%,#ffc38a)}
+body.th-candy .card,body.th-candy .stat{border-radius:22px;box-shadow:0 8px 0 #efe2ff,0 10px 22px #c9a6ff33}
+body.th-candy .btn,body.th-candy .chips button{border-radius:999px}
+body.th-candy .btn{background:linear-gradient(135deg,#a46ef0,#ff8fb8);box-shadow:0 4px 0 #7d47c9}
+
+body.th-mono{--p:#111;--p2:#333;--p3:#444;--pl:#f1f1f1;--pl2:#f6f6f6;--pl3:#f1f1f1;--pl4:#fafafa;--pb:#111;--pb2:#111;--g1:#111;--g3:#111;--bg:#fafafa}
+body.th-mono header,body.th-mono .lgBn{background:#111;box-shadow:inset 0 -5px 0 #ffd400}
+body.th-mono .card,body.th-mono .stat{border:1.5px solid #111;border-radius:6px;box-shadow:4px 4px 0 #111}
+body.th-mono .btn{background:#111;border-radius:6px;box-shadow:3px 3px 0 #ffd400}
+body.th-mono .chips button.on{background:#ffd400;color:#111;border-color:#111;text-shadow:none}
+body.th-mono .item .no,body.th-mono .stat b{color:#111}
 </style>
 </head>
 <body>
@@ -694,18 +735,18 @@ function instGo(){
 instShow();
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!/script\.google/.test(location.host))navigator.serviceWorker.register('sw.js').catch(function(){});
 
-/* ---------- ธีมสี (พี่ขอ 2 ม.ค. 70): เปลี่ยนเฉพาะสีหลัก สีที่มีความหมาย (เขียว/แดง/ส้ม) ไม่เปลี่ยน จำในเครื่อง ---------- */
-var THEMES={pink:{n:'ชมพู (เดิม)',p:'#c2386b',p2:'#d6457a',p3:'#e5739d',g1:'#b02e60',g3:'#f08fb4',pl:'#fbe3ec',pl2:'#fdeef4',pl3:'#fbe8ef',pl4:'#fff7fa',pb:'#f3b6cc',pb2:'#f0b5ca',bg:'#fdf5f8'},
- navy:{n:'น้ำเงินเข้ม',p:'#1f4e9c',p2:'#2f63b8',p3:'#5b8ad6',g1:'#123a7a',g3:'#7fa6e6',pl:'#e2ebfa',pl2:'#edf2fc',pl3:'#e6eefb',pl4:'#f6f9fe',pb:'#b9cdef',pb2:'#b3c8ec',bg:'#f4f7fc'},
- purple:{n:'ม่วง',p:'#6a3fb5',p2:'#7f55c9',p3:'#a283dd',g1:'#4f2c93',g3:'#b89ce8',pl:'#ece4f9',pl2:'#f3eefb',pl3:'#efe8fa',pl4:'#faf7fe',pb:'#cfbdf0',pb2:'#c9b6ee',bg:'#f8f5fd'},
- orange:{n:'ส้มอิฐ',p:'#b8521c',p2:'#d0652a',p3:'#e68d55',g1:'#953f12',g3:'#f1ad7e',pl:'#fbe8dc',pl2:'#fdf0e7',pl3:'#fbebe0',pl4:'#fff9f5',pb:'#f0c3a5',pb2:'#eebd9c',bg:'#fdf7f2'},
- gray:{n:'เทาเข้ม',p:'#3d4c5c',p2:'#516274',p3:'#7a8a9c',g1:'#26323d',g3:'#8d9bab',pl:'#e6eaef',pl2:'#eff2f5',pl3:'#e9edf1',pl4:'#f8f9fb',pb:'#c3ccd6',pb2:'#bdc7d2',bg:'#f5f6f8'}};
-function thApply(k){var t=THEMES[k]||THEMES.pink,r=document.documentElement.style;Object.keys(t).forEach(function(x){if(x!=='n')r.setProperty('--'+x,t[x])});
-  var m=document.querySelector('meta[name=theme-color]');if(m)m.content=t.p}
+
+
+/* ---------- ธีม (พี่ขอ 2 ม.ค. 70 "ครีเอทีฟหน่อย"): เปลี่ยนพื้นหลัง ลาย หัวแอป การ์ด ปุ่ม; สีความหมายคงเดิม; จำในเครื่อง ---------- */
+var THEMES=[['pink','🌸 ชมพูเดิม','linear-gradient(120deg,#b02e60,#d6457a,#f08fb4)','#c2386b'],['night','🌙 ราตรี (โหมดมืด)','linear-gradient(120deg,#1b1440,#3a1f7a,#ff5fa2)','#1b1440'],
+ ['ocean','🌊 ทะเลยามเช้า','linear-gradient(160deg,#062a5e,#0b5aa8,#2f8fe0)','#0b5aa8'],['thai','🏵️ ลายไทยทอง','linear-gradient(120deg,#5a0c18,#8e1b2c,#d4a63a)','#8e1b2c'],
+ ['candy','🍬 ลูกกวาดพาสเทล','linear-gradient(110deg,#9b6cf0,#ff8fb8,#ffc38a)','#9b6cf0'],['mono','⬛ ขาวดำมินิมอล','linear-gradient(90deg,#111 70%,#ffd400 70%)','#111111']];
+function thApply(k){var b=document.body;THEMES.forEach(function(t){b.classList.remove('th-'+t[0])});if(k&&k!=='pink')b.classList.add('th-'+k);
+  var t=THEMES.filter(function(x){return x[0]===k})[0]||THEMES[0],m=document.querySelector('meta[name=theme-color]');if(m)m.content=t[3]}
 function thPick(){var cur=localStorage.thm||'pink',o=document.createElement('div');o.id='thov';o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center';
   o.onclick=function(e){if(e.target===o)o.remove()};
-  o.innerHTML='<div style="background:#fff;border-radius:16px 16px 0 0;padding:16px;width:100%;max-width:520px"><b style="font-size:18px">🎨 เลือกสีแอป</b><div class="muted" style="margin:4px 0 10px">แตะแล้วเปลี่ยนทันที เครื่องนี้จะจำไว้ (ไอคอนบนหน้าจอไม่เปลี่ยน)</div>'+
-  Object.keys(THEMES).map(function(k){var t=THEMES[k];return'<button onclick="localStorage.thm=\''+k+'\';thApply(\''+k+'\');document.getElementById(\'thov\').remove()" style="display:flex;align-items:center;gap:12px;width:100%;margin:6px 0;padding:10px;border-radius:12px;background:#fff;border:'+(k===cur?'3px solid '+t.p:'2px solid #dde3ea')+';font:inherit;cursor:pointer"><span style="width:64px;height:28px;border-radius:14px;background:linear-gradient(120deg,'+t.g1+','+t.p2+','+t.g3+')"></span><b style="color:'+t.p+'">'+t.n+'</b>'+(k===cur?'<span style="margin-left:auto">✓</span>':'')+'</button>'}).join('')+'</div>';
+  o.innerHTML='<div class="thsheet" style="background:#fff;color:#1d2733;border-radius:18px 18px 0 0;padding:16px;width:100%;max-width:520px"><b style="font-size:18px">🎨 เลือกธีมแอป</b><div style="color:#6b7a8a;font-size:14px;margin:4px 0 10px">แตะแล้วเปลี่ยนทันที เครื่องนี้จะจำไว้</div>'+
+  THEMES.map(function(t){var on=t[0]===cur;return'<button onclick="localStorage.thm=\''+t[0]+'\';thApply(\''+t[0]+'\');document.getElementById(\'thov\').remove()" style="display:flex;align-items:center;gap:12px;width:100%;margin:6px 0;padding:10px;border-radius:12px;background:#ffffff;color:#1d2733;border:'+(on?'3px solid '+t[3]:'2px solid #dde3ea')+';font:inherit;cursor:pointer"><span style="width:64px;height:30px;border-radius:10px;background:'+t[2]+'"></span><b>'+t[1]+'</b>'+(on?'<span style="margin-left:auto">✓</span>':'')+'</button>'}).join('')+'</div>';
   document.body.appendChild(o)}
 try{thApply(localStorage.thm||'pink')}catch(e){}
 </script>
