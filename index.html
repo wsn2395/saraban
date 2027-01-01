@@ -165,7 +165,8 @@ body.th-neon .pvbar{background:#140a22}
 
 body.th-note{--p:#1f4fb8;--p2:#2d62d6;--p3:#5a86e6;--pl:#e4ecfb;--pl2:#eef3fc;--pl3:#e4ecfb;--pl4:#f7f9fe;--pb:#aac0ec;--pb2:#aac0ec;--g1:#1f4fb8;--g3:#1f4fb8;--bg:#fdfcf5;
  background:linear-gradient(90deg,transparent 30px,#f4a9a9 30px 32px,transparent 32px),repeating-linear-gradient(180deg,#fdfcf5 0 27px,#cfdcf2 27px 28px)}
-body.th-note header,body.th-note .lgBn{background:#1f4fb8;background-image:radial-gradient(circle at 14px 50%,#fdfcf5 0 5px,transparent 6px);background-size:40px 100%;background-repeat:repeat-x}
+body.th-note header,body.th-note .lgBn{background:linear-gradient(180deg,#2a5cc8,#1f4fb8);box-shadow:inset 0 -6px 0 #1f4fb8,inset 0 -8px 0 #ffffff66}
+body.th-note header::after{content:'';position:absolute;left:10px;right:10px;bottom:5px;border-bottom:2px dashed #ffffffaa;pointer-events:none}
 body.th-note .card,body.th-note .stat{background:#fffef8;border-radius:4px;box-shadow:2px 3px 0 #00000012;transform:rotate(-.2deg)}
 body.th-note .card:nth-child(even){transform:rotate(.25deg)}
 body.th-note .btn{background:#1f4fb8;border-radius:4px;box-shadow:2px 2px 0 #0d2a6b}
