@@ -346,7 +346,7 @@ function afterLogin(){try{thApply(thCur())}catch(e){}
   pushInit();
 }
 /* ---------- แจ้งเตือนเด้ง (Firebase Cloud Messaging) — ใส่ค่าใน PUSH แล้วปุ่มจะขึ้นเอง ---------- */
-var PUSH={cfg:null,vapid:''};
+var PUSH={cfg:{apiKey:'AIzaSyCbt0Z2un6ypvlfzrsAWsw_B25shZptvoI',authDomain:'dsd-apps-notify.firebaseapp.com',projectId:'dsd-apps-notify',storageBucket:'dsd-apps-notify.firebasestorage.app',messagingSenderId:'167102925259',appId:'1:167102925259:web:b351fb36a27d5738b68e4e'},vapid:'BK0gW3Bi0uyRzlZman-xCrN48_PRwy_X_-Tvv5pTPZsJxuv8xQIbcWphNEGueM6tx0MFC1VECaLD1MnHcaDsrGY'};
 function pushOk(){return PUSH.cfg&&PUSH.vapid&&'Notification' in window&&'serviceWorker' in navigator&&'PushManager' in window&&location.protocol==='https:'}
 function loadJs(u){return new Promise(function(ok,no){var s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
 function pushToken(){var V='https://www.gstatic.com/firebasejs/10.12.2/';
@@ -362,7 +362,7 @@ function pushInit(){var b=$('pushBar');if(b)b.remove();if(!pushOk())return;
     '<button class="btn" onclick="pushOn()">เปิด</button><button class="btn" style="background:#eee;color:#555" onclick="localStorage.setItem(\'sb_push_skip\',1);$(\'pushBar\').remove()">ไม่ใช่ตอนนี้</button>';
   var mn=$('main');mn.parentNode.insertBefore(b,mn)}
 function pushOn(){Notification.requestPermission().then(function(p){if(p!=='granted'){toast('ไม่ได้อนุญาตแจ้งเตือน');return}
-  return pushToken().then(function(){toast('🔔 เปิดแจ้งเตือนแล้ว');var b=$('pushBar');if(b)b.remove()})}).catch(err)}
+  return pushToken().then(function(){toast('🔔 เปิดแจ้งเตือนแล้ว จะเด้งทดสอบ 1 ครั้ง');setTimeout(function(){run('pushSelf',S.token).catch(function(){})},1500);var b=$('pushBar');if(b)b.remove()})}).catch(err)}
 function nv(){return S.v=(S.v||0)+1}
 function go(tab){S.tab=tab;nv();[].forEach.call(document.querySelectorAll('nav button'),function(b){b.classList.toggle('on',b.id==='nv_'+tab)});
   window.scrollTo(0,0);({home:showHome,queue:showQueue,'new':function(){showForm('in')},search:showSearch,pipe:showPipe})[tab]();}
