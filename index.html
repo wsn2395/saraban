@@ -326,8 +326,8 @@ function doLogin(){
   run('login',n,p).then(function(r){S.token=r.token;S.user=r.user;S.meta=r.meta;
     localStorage.setItem('sb_sess',JSON.stringify(r));afterLogin();}).catch(err);
 }
-function logout(){localStorage.removeItem('sb_sess');localStorage.removeItem('sb_c_home');S.token=null;S.user=null;S.tab=null;S.v=(S.v||0)+1;$('nav').classList.add('hide');$('btnOut').classList.add('hide');start();}
-function afterLogin(){
+function logout(){localStorage.removeItem('sb_sess');localStorage.removeItem('sb_c_home');S.token=null;S.user=null;S.tab=null;try{thApply('pink')}catch(e){}S.v=(S.v||0)+1;$('nav').classList.add('hide');$('btnOut').classList.add('hide');start();}
+function afterLogin(){try{thApply(thCur())}catch(e){}
   document.body.classList.remove('lg');
   $('btnOut').classList.remove('hide');
   $('dlTargets').innerHTML=S.meta.targets.map(function(t){return'<option value="'+esc(t.name)+'">'}).join('');
@@ -799,12 +799,15 @@ var THEMES=[['pink','🌸 ชมพูเดิม','linear-gradient(120deg,#b02
  ['neon','🕹️ นีออนไซเบอร์','linear-gradient(90deg,#0a0614 30%,#ff2bd6 30% 65%,#ffe14d 65%)','#0a0614'],['note','📒 สมุดจด','repeating-linear-gradient(180deg,#fdfcf5 0 6px,#aac0ec 6px 7px)','#1f4fb8'],['snow','❄️ ฤดูหนาว','linear-gradient(120deg,#27407a,#5577bb,#a9bde9)','#3a5a9a'],['pastel','🌷 พาสเทลละมุน','linear-gradient(115deg,#bfe8dc,#d9ccf5,#ffd9c7)','#d9ccf5']];
 function thApply(k){if(!THEMES.some(function(x){return x[0]===k}))k='pink';var b=document.body;['night','ocean','thai','candy','mono','cafe','sunset','neon','note','snow','pastel'].forEach(function(c){b.classList.remove('th-'+c)});THEMES.forEach(function(t){b.classList.remove('th-'+t[0])});if(k&&k!=='pink')b.classList.add('th-'+k);
   var t=THEMES.filter(function(x){return x[0]===k})[0]||THEMES[0],m=document.querySelector('meta[name=theme-color]');if(m)m.content=t[3]}
-function thPick(){var cur=localStorage.thm||'pink',o=document.createElement('div');o.id='thov';o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center';
+function thKey(){return 'thm_'+((S.user&&S.user.name)||'')}
+function thCur(){try{return localStorage.getItem(thKey())||'pink'}catch(e){return 'pink'}}
+function thSet(k){try{localStorage.setItem(thKey(),k)}catch(e){}thApply(k)}
+function thPick(){var cur=thCur(),o=document.createElement('div');o.id='thov';o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center';
   o.onclick=function(e){if(e.target===o)o.remove()};
   o.innerHTML='<div class="thsheet" style="max-height:88vh;overflow-y:auto;background:#fff;color:#1d2733;border-radius:18px 18px 0 0;padding:16px;width:100%;max-width:520px"><b style="font-size:18px">🎨 เลือกธีมแอป</b><div style="color:#6b7a8a;font-size:14px;margin:4px 0 10px">แตะแล้วเปลี่ยนทันที เครื่องนี้จะจำไว้</div>'+
-  THEMES.map(function(t){var on=t[0]===cur;return'<button onclick="localStorage.thm=\''+t[0]+'\';thApply(\''+t[0]+'\');document.getElementById(\'thov\').remove()" style="display:flex;align-items:center;gap:12px;width:100%;margin:6px 0;padding:10px;border-radius:12px;background:#ffffff;color:#1d2733;border:'+(on?'3px solid '+t[3]:'2px solid #dde3ea')+';font:inherit;cursor:pointer"><span style="width:64px;height:30px;border-radius:10px;background:'+t[2]+'"></span><b>'+t[1]+'</b>'+(on?'<span style="margin-left:auto">✓</span>':'')+'</button>'}).join('')+'</div>';
+  THEMES.map(function(t){var on=t[0]===cur;return'<button onclick="thSet(\''+t[0]+'\');document.getElementById(\'thov\').remove()" style="display:flex;align-items:center;gap:12px;width:100%;margin:6px 0;padding:10px;border-radius:12px;background:#ffffff;color:#1d2733;border:'+(on?'3px solid '+t[3]:'2px solid #dde3ea')+';font:inherit;cursor:pointer"><span style="width:64px;height:30px;border-radius:10px;background:'+t[2]+'"></span><b>'+t[1]+'</b>'+(on?'<span style="margin-left:auto">✓</span>':'')+'</button>'}).join('')+'</div>';
   document.body.appendChild(o)}
-try{thApply(localStorage.thm||'pink')}catch(e){}
+try{thApply(S&&S.user?thCur():'pink')}catch(e){}
 </script>
 </body>
 </html>
