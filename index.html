@@ -199,7 +199,7 @@ body.th-matcha .btn{background:linear-gradient(135deg,#4f7d3a,#7fae5c);border-ra
 </style>
 </head>
 <body>
-<header><svg class="hico" viewBox="150 80 240 300" aria-hidden="true"><defs><linearGradient id="hpp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" style="stop-color:var(--pl3)"/></linearGradient></defs><path d="M190 96h104l58 58v170a20 20 0 0 1-20 20H190a20 20 0 0 1-20-20V116a20 20 0 0 1 20-20z" fill="url(#hpp)"/><path d="M294 96v38a20 20 0 0 0 20 20h38z" style="fill:var(--pb)"/><rect x="198" y="160" width="74" height="13" rx="6.5" style="fill:var(--p2)"/><rect x="198" y="190" width="118" height="11" rx="5.5" style="fill:var(--pb2)"/><rect x="198" y="215" width="118" height="11" rx="5.5" style="fill:var(--pb2)"/><rect x="198" y="240" width="86" height="11" rx="5.5" style="fill:var(--pb2)"/><circle cx="330" cy="300" r="50" fill="#fff"/><circle cx="330" cy="300" r="40" fill="none" stroke="#d6457a" stroke-width="14"/><path d="M310 301l14 14 28-30" fill="none" stroke="#d6457a" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg><b id="title" style="line-height:1.15">ทะเบียนหนังสือ<br><span style="font-weight:400;font-size:.85em">กลุ่มงานวิศวกรรมท่อระบายน้ำ</span></b><button id="btnInst" class="hide" onclick="instGo()">📲 ติดตั้ง</button><button id="btnTheme" onclick="thPick()" title="เลือกสี" style="position:relative;margin-top:8px;margin-left:6px;background:rgba(255,255,255,.9);border:0;border-radius:20px;padding:6px 10px;font-size:16px;cursor:pointer">🎨</button><button id="btnOut" class="hide" onclick="logout()">ออก</button></header>
+<header><svg class="hico" viewBox="150 80 240 300" aria-hidden="true"><defs><linearGradient id="hpp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" style="stop-color:var(--pl3)"/></linearGradient></defs><path d="M190 96h104l58 58v170a20 20 0 0 1-20 20H190a20 20 0 0 1-20-20V116a20 20 0 0 1 20-20z" fill="url(#hpp)"/><path d="M294 96v38a20 20 0 0 0 20 20h38z" style="fill:var(--pb)"/><rect x="198" y="160" width="74" height="13" rx="6.5" style="fill:var(--p2)"/><rect x="198" y="190" width="118" height="11" rx="5.5" style="fill:var(--pb2)"/><rect x="198" y="215" width="118" height="11" rx="5.5" style="fill:var(--pb2)"/><rect x="198" y="240" width="86" height="11" rx="5.5" style="fill:var(--pb2)"/><circle cx="330" cy="300" r="50" fill="#fff"/><circle cx="330" cy="300" r="40" fill="none" stroke="#d6457a" stroke-width="14"/><path d="M310 301l14 14 28-30" fill="none" stroke="#d6457a" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg><b id="title" style="line-height:1.15">ทะเบียนหนังสือ<br><span style="font-weight:400;font-size:.85em">กลุ่มงานวิศวกรรมท่อระบายน้ำ</span></b><button id="btnInst" class="hide" onclick="instGo()">📲 ติดตั้ง</button><button id="btnTheme" onclick="thPick()" title="เลือกสี" style="position:relative;margin-top:8px;margin-left:6px;background:rgba(255,255,255,.9);border:0;border-radius:20px;padding:6px 10px;font-size:16px;cursor:pointer">🎨</button><button id="btnBell" class="hide" onclick="notifOpen()" title="แจ้งเตือน" style="position:relative;margin-top:8px;margin-left:6px;background:rgba(255,255,255,.9);border:0;border-radius:20px;padding:6px 10px;font-size:16px;cursor:pointer">🔔<span id="bellN" class="hide" style="position:absolute;top:-4px;right:-4px;background:#e53935;color:#fff;border-radius:10px;min-width:18px;height:18px;line-height:18px;font-size:11px;font-weight:700;padding:0 4px;text-align:center"></span></button><button id="btnOut" class="hide" onclick="logout()">ออก</button></header>
 <div id="instBox" class="hide" onclick="if(event.target===this)instClose()" style="position:fixed;inset:0;z-index:50;background:rgba(40,10,25,.45);align-items:flex-end;justify-content:center"></div>
 <nav id="nav" class="hide"></nav>
 <main id="main"><div class="center muted">กำลังโหลด…</div></main>
@@ -332,7 +332,7 @@ function doLogin(){
   run('login',n,p).then(function(r){S.token=r.token;S.user=r.user;S.meta=r.meta;
     localStorage.setItem('sb_sess',JSON.stringify(r));afterLogin();}).catch(err);
 }
-function logout(){localStorage.removeItem('sb_sess');localStorage.removeItem('sb_c_home');S.token=null;S.user=null;S.tab=null;try{thApply('pink')}catch(e){}S.v=(S.v||0)+1;$('nav').classList.add('hide');$('btnOut').classList.add('hide');start();}
+function logout(){localStorage.removeItem('sb_sess');localStorage.removeItem('sb_c_home');S.token=null;S.user=null;S.tab=null;try{thApply('pink')}catch(e){}S.v=(S.v||0)+1;$('nav').classList.add('hide');$('btnOut').classList.add('hide');$('btnBell').classList.add('hide');start();}
 function afterLogin(){try{thApply(thCur())}catch(e){}
   document.body.classList.remove('lg');
   $('btnOut').classList.remove('hide');
@@ -344,6 +344,7 @@ function afterLogin(){try{thApply(thCur())}catch(e){}
   $('nav').classList.remove('hide'); go('home');
   var m=location.search.match(/[?&]r=([^&]+)/);if(m){history.replaceState(null,'',location.pathname);openRec(decodeURIComponent(m[1]));}
   pushInit();
+  $('btnBell').classList.remove('hide');notifCount();
 }
 /* ---------- แจ้งเตือนเด้ง (Firebase Cloud Messaging) — ใส่ค่าใน PUSH แล้วปุ่มจะขึ้นเอง ---------- */
 var PUSH={cfg:{apiKey:'AIzaSyCbt0Z2un6ypvlfzrsAWsw_B25shZptvoI',authDomain:'dsd-apps-notify.firebaseapp.com',projectId:'dsd-apps-notify',storageBucket:'dsd-apps-notify.firebasestorage.app',messagingSenderId:'167102925259',appId:'1:167102925259:web:b351fb36a27d5738b68e4e'},vapid:'BK0gW3Bi0uyRzlZman-xCrN48_PRwy_X_-Tvv5pTPZsJxuv8xQIbcWphNEGueM6tx0MFC1VECaLD1MnHcaDsrGY'};
@@ -813,6 +814,21 @@ function thPick(){var cur=thCur(),o=document.createElement('div');o.id='thov';o.
   o.innerHTML='<div class="thsheet" style="max-height:88vh;overflow-y:auto;background:#fff;color:#1d2733;border-radius:18px 18px 0 0;padding:16px;width:100%;max-width:520px"><b style="font-size:18px">🎨 เลือกธีมแอป</b><div style="color:#6b7a8a;font-size:14px;margin:4px 0 10px">แตะแล้วเปลี่ยนทันที เครื่องนี้จะจำไว้</div>'+
   THEMES.map(function(t){var on=t[0]===cur;return'<button onclick="thSet(\''+t[0]+'\');document.getElementById(\'thov\').remove()" style="display:flex;align-items:center;gap:12px;width:100%;margin:6px 0;padding:10px;border-radius:12px;background:#ffffff;color:#1d2733;border:'+(on?'3px solid '+t[3]:'2px solid #dde3ea')+';font:inherit;cursor:pointer"><span style="width:64px;height:30px;border-radius:10px;background:'+t[2]+'"></span><b>'+t[1]+'</b>'+(on?'<span style="margin-left:auto">✓</span>':'')+'</button>'}).join('')+'</div>';
   document.body.appendChild(o)}
+/* ---------- ประวัติแจ้งเตือนในแอป (กระดิ่ง) ---------- */
+function notifBadge(n){var b=$('bellN');if(!b)return;if(n>0){b.textContent=n>99?'99+':n;b.classList.remove('hide')}else b.classList.add('hide')}
+function notifCount(){if(!S.token)return;run('notifList',S.token).then(function(d){S.notif=d;notifBadge(d.unread)}).catch(function(){})}
+setInterval(function(){if(S.token&&document.visibilityState==='visible')notifCount()},120000);
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&S.token)notifCount()});
+function notifOpen(){var o=document.createElement('div');o.id='ntov';o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center';
+  o.onclick=function(e){if(e.target===o)o.remove()};
+  var box=document.createElement('div');box.style.cssText='max-height:88vh;overflow-y:auto;background:#fff;color:#1d2733;border-radius:18px 18px 0 0;padding:16px;width:100%;max-width:520px';
+  box.innerHTML='<div style="display:flex;align-items:center"><b style="font-size:18px">🔔 แจ้งเตือนของฉัน</b><button onclick="document.getElementById(\'ntov\').remove()" style="margin-left:auto;border:0;background:#eee;border-radius:14px;padding:4px 12px;font:inherit;cursor:pointer">ปิด</button></div><div id="ntList" style="margin-top:8px;color:#6b7a8a">กำลังโหลด…</div>';
+  o.appendChild(box);document.body.appendChild(o);
+  run('notifList',S.token).then(function(d){var L=$('ntList');if(!L)return;L.style.color='';
+    if(!d.items.length){L.innerHTML='<div style="color:#6b7a8a;padding:16px 0">ยังไม่มีแจ้งเตือน</div>';}
+    else L.innerHTML=d.items.map(function(it){return'<div '+(it.key?'onclick="document.getElementById(\'ntov\').remove();openRec(\''+esc(it.key)+'\')" ':'')+'style="padding:10px;margin:6px 0;border-radius:12px;'+(it.isNew?'background:#fff4e5;border:2px solid #ffb74d':'background:#f6f7f9;border:1px solid #e3e7ec')+(it.key?';cursor:pointer':'')+'"><div style="display:flex;gap:6px"><b style="flex:1">'+esc(it.title)+'</b>'+(it.isNew?'<span style="color:#e65100;font-size:12px;font-weight:700">ใหม่</span>':'')+'</div>'+(it.body?'<div style="font-size:14px;margin-top:2px">'+esc(it.body)+'</div>':'')+'<div style="font-size:12px;color:#8a97a5;margin-top:4px">'+esc(it.t)+(it.key?' · แตะเพื่อเปิดเรื่อง':'')+'</div></div>'}).join('');
+    notifBadge(0);if(d.unread)run('notifRead',S.token).catch(function(){});
+  }).catch(function(e){var L=$('ntList');if(L)L.textContent='โหลดไม่ได้: '+(e&&e.message||e)})}
 try{thApply(S&&S.user?thCur():'pink')}catch(e){}
 </script>
 </body>
