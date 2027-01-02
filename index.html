@@ -795,7 +795,8 @@ var THEMES=[['pink','🌸 ชมพูเดิม','linear-gradient(120deg,#b02
  ['candy','🍬 ลูกกวาดพาสเทล','linear-gradient(110deg,#9b6cf0,#ff8fb8,#ffc38a)','#9b6cf0'],['mono','⬛ ขาวดำมินิมอล','linear-gradient(90deg,#111 70%,#ffd400 70%)','#111111'],
  ['cafe','☕ คาเฟ่ไม้','linear-gradient(120deg,#3e2617,#6b4226,#a9774c)','#6b4226'],['sunset','🌅 พระอาทิตย์ตก','linear-gradient(110deg,#7a1f5c,#d9365e,#ff8c42,#ffb347)','#d9365e'],
  ['neon','🕹️ นีออนไซเบอร์','linear-gradient(90deg,#0a0614 30%,#ff2bd6 30% 65%,#ffe14d 65%)','#0a0614'],['note','📒 สมุดจด','repeating-linear-gradient(180deg,#fdfcf5 0 6px,#aac0ec 6px 7px)','#1f4fb8'],['snow','❄️ ฤดูหนาว','linear-gradient(120deg,#27407a,#5577bb,#a9bde9)','#3a5a9a'],['pastel','🌷 พาสเทลละมุน','linear-gradient(115deg,#bfe8dc,#d9ccf5,#ffd9c7)','#d9ccf5']];
-function thApply(k){var b=document.body;THEMES.forEach(function(t){b.classList.remove('th-'+t[0])});if(k&&k!=='pink')b.classList.add('th-'+k);
+THEMES=THEMES.filter(function(t){return ['pink','night','ocean','thai','pastel'].indexOf(t[0])>=0});
+function thApply(k){if(!THEMES.some(function(x){return x[0]===k}))k='pink';var b=document.body;['night','ocean','thai','candy','mono','cafe','sunset','neon','note','snow','pastel'].forEach(function(c){b.classList.remove('th-'+c)});THEMES.forEach(function(t){b.classList.remove('th-'+t[0])});if(k&&k!=='pink')b.classList.add('th-'+k);
   var t=THEMES.filter(function(x){return x[0]===k})[0]||THEMES[0],m=document.querySelector('meta[name=theme-color]');if(m)m.content=t[3]}
 function thPick(){var cur=localStorage.thm||'pink',o=document.createElement('div');o.id='thov';o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center';
   o.onclick=function(e){if(e.target===o)o.remove()};
